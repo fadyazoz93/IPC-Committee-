@@ -26,11 +26,14 @@ import {
 } from './types/minutes';
 import {
   buildPreviousMonthCandidates,
+  calculateScheduledMeetingDate,
   createEmptyMinute,
   findPreviousMinute,
+  formatArabicDate,
   formatMeetingNumberArabic,
   formatMonthKeyArabic,
   generateId,
+  getArabicWeekday,
   getNextMonthKey,
   getPreviousMonthKey,
 } from './utils/months';
@@ -578,6 +581,31 @@ export default function App() {
       },
     }));
     showToast('تم تطبيق أسماء رئيس اللجنة ومقرر اللجنة وجهة الاعتماد على المحضر الحالي');
+  };
+
+  const handleApplyScheduleToCurrentMinute = () => {
+    if (!activeCommittee || !activeMinute) return;
+    const settings = buildDefaultCommitteeSettings(activeCommittee, activeMinute);
+    const scheduledDate = calculateScheduledMeetingDate(
+      activeMinute.monthKey,
+      settings.meetingWeekday,
+      settings.meetingWeekOrdinal,
+    );
+    if (!scheduledDate) {
+      showToast('اختر يوم الاجتماع أولاً لتطبيق الموعد التلقائي');
+      return;
+    }
+    updateActiveMinute((m) => ({
+      ...m,
+      invitation: {
+        ...m.invitation,
+        date: scheduledDate,
+      },
+    }));
+    const dayName = getArabicWeekday(scheduledDate);
+    showToast(
+      `تم تحديث تاريخ المحضر إلى ${dayName} ${formatArabicDate(scheduledDate)}`,
+    );
   };
 
   const handleSelectMonth = async (targetMonthKey: string) => {
@@ -1446,6 +1474,7 @@ export default function App() {
               onChangeCommitteeName={handleUpdateCommitteeName}
               onChangeSettings={handleUpdateCommitteeSettings}
               onApplyNamesToCurrentMinute={handleApplySettingsNamesToCurrentMinute}
+              onApplyScheduleToCurrentMinute={handleApplyScheduleToCurrentMinute}
             />
           )}
         </main>

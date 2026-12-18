@@ -1,6 +1,7 @@
 import {
   Committee,
   CommitteeMember,
+  MeetingWeekOrdinal,
   MonthlyMinute,
   PreviousMonthCandidate,
 } from '../types/minutes';
@@ -107,6 +108,95 @@ export function getDefaultExtraAgendaItems(monthKey: string): string[] {
     `مناقشة تقرير شهر ${monthYear}`,
     'ما يستجد من أعمال',
   ];
+}
+
+export const ARABIC_WEEKDAYS: { value: number; label: string }[] = [
+  { value: 6, label: 'السبت' },
+  { value: 0, label: 'الأحد' },
+  { value: 1, label: 'الإثنين' },
+  { value: 2, label: 'الثلاثاء' },
+  { value: 3, label: 'الأربعاء' },
+  { value: 4, label: 'الخميس' },
+  { value: 5, label: 'الجمعة' },
+];
+
+export const MEETING_WEEK_ORDINALS: {
+  value: MeetingWeekOrdinal;
+  label: string;
+  shortLabel: string;
+}[] = [
+  { value: 'first', label: 'الأسبوع الأول', shortLabel: 'الأول' },
+  { value: 'second', label: 'الأسبوع الثاني', shortLabel: 'الثاني' },
+  { value: 'third', label: 'الأسبوع الثالث', shortLabel: 'الثالث' },
+  { value: 'fourth', label: 'الأسبوع الرابع', shortLabel: 'الرابع' },
+  {
+    value: 'last',
+    label: 'الأسبوع الأخير (الرابع أو الخامس)',
+    shortLabel: 'الأخير',
+  },
+];
+
+export function getWeekdayOccurrencesInMonth(
+  monthKey: string,
+  weekday: number,
+): number[] {
+  const [yearStr, monthStr] = monthKey.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12 ||
+    !Number.isInteger(weekday) ||
+    weekday < 0 ||
+    weekday > 6
+  ) {
+    return [];
+  }
+
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const firstDayOfWeek = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+  const firstOccurrence = 1 + ((weekday - firstDayOfWeek + 7) % 7);
+
+  const days: number[] = [];
+  for (let d = firstOccurrence; d <= daysInMonth; d += 7) {
+    days.push(d);
+  }
+  return days;
+}
+
+export function calculateScheduledMeetingDate(
+  monthKey: string,
+  weekday?: number | null,
+  weekOrdinal?: MeetingWeekOrdinal,
+): string | null {
+  if (weekday === null || weekday === undefined) return null;
+  const occurrences = getWeekdayOccurrencesInMonth(monthKey, weekday);
+  if (occurrences.length === 0) return null;
+
+  const ordinal = weekOrdinal ?? 'first';
+  let chosenDay: number;
+  switch (ordinal) {
+    case 'first':
+      chosenDay = occurrences[0];
+      break;
+    case 'second':
+      chosenDay = occurrences[1] ?? occurrences[occurrences.length - 1];
+      break;
+    case 'third':
+      chosenDay = occurrences[2] ?? occurrences[occurrences.length - 1];
+      break;
+    case 'fourth':
+      chosenDay = occurrences[3] ?? occurrences[occurrences.length - 1];
+      break;
+    case 'last':
+      chosenDay = occurrences[occurrences.length - 1];
+      break;
+  }
+
+  const [yearStr, monthStr] = monthKey.split('-');
+  return `${yearStr}-${monthStr.padStart(2, '0')}-${String(chosenDay).padStart(2, '0')}`;
 }
 
 export function getArabicWeekday(dateStr: string): string {
@@ -255,7 +345,12 @@ export function createEmptyMinute(
 ): MonthlyMinute {
   const [year, month] = monthKey.split('-');
   const meetingNumber = formatMeetingNumberArabic(monthKey);
-  const defaultDate = `${year}-${month}-15`;
+  const scheduledDate = calculateScheduledMeetingDate(
+    monthKey,
+    committee.settings?.meetingWeekday,
+    committee.settings?.meetingWeekOrdinal,
+  );
+  const defaultDate = scheduledDate ?? `${year}-${month}-15`;
 
   const inheritedMembers: CommitteeMember[] = previousMinute
     ? previousMinute.members.map((m) => ({

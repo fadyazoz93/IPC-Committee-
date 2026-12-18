@@ -61,6 +61,9 @@ export function buildDefaultCommitteeSettings(
     approverName: existing?.approverName ?? '',
     approverSignatureUrl: existing?.approverSignatureUrl ?? '',
     approverSignatureText: existing?.approverSignatureText ?? '',
+    meetingWeekday:
+      typeof existing?.meetingWeekday === 'number' ? existing.meetingWeekday : null,
+    meetingWeekOrdinal: existing?.meetingWeekOrdinal ?? 'first',
   };
 }
 

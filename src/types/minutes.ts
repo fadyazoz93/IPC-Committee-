@@ -4,6 +4,8 @@ export type MinuteStatus = 'draft' | 'approved';
 
 export type TopicCategory = 'accomplished' | 'not_accomplished' | 'current';
 
+export type MeetingWeekOrdinal = 'first' | 'second' | 'third' | 'fourth' | 'last';
+
 export type WorkspaceSection =
   | 'invitation'
   | 'members'
@@ -93,6 +95,10 @@ export interface CommitteeSettings {
   approverName: string;
   approverSignatureUrl: string;
   approverSignatureText: string;
+  /** 0 = Sunday .. 6 = Saturday, or null when date is set manually */
+  meetingWeekday?: number | null;
+  /** Week occurrence within the month ('last' selects 5th if weekday repeats 5 times, else 4th) */
+  meetingWeekOrdinal?: MeetingWeekOrdinal;
 }
 
 export interface Committee {

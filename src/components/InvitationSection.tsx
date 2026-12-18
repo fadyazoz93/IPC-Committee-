@@ -11,8 +11,10 @@ import {
   PreviousMonthCandidate,
 } from '../types/minutes';
 import {
+  calculateScheduledMeetingDate,
   formatArabicDate,
   formatMeetingNumberArabic,
+  formatSlashDate,
   getArabicMonthNameOnly,
   getArabicWeekday,
   getDefaultExtraAgendaItems,
@@ -52,6 +54,11 @@ export const InvitationSection: React.FC<InvitationSectionProps> = ({
   const [newExtraAgenda, setNewExtraAgenda] = useState('');
 
   const autoMeetingNumber = formatMeetingNumberArabic(monthKey);
+  const scheduledDate = calculateScheduledMeetingDate(
+    monthKey,
+    committee.settings?.meetingWeekday,
+    committee.settings?.meetingWeekOrdinal,
+  );
   const monthNameOnly = getArabicMonthNameOnly(monthKey);
   const weekday = getArabicWeekday(invitation.date);
   const formattedDate = formatArabicDate(invitation.date);
@@ -159,12 +166,20 @@ export const InvitationSection: React.FC<InvitationSectionProps> = ({
           </div>
 
           <div>
-            <label
-              htmlFor="inv-date"
-              className="block text-xs font-semibold text-slate-700 mb-1.5"
-            >
-              التاريخ
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor="inv-date" className="text-xs font-semibold text-slate-700">
+                التاريخ
+              </label>
+              {scheduledDate && invitation.date !== scheduledDate && (
+                <button
+                  type="button"
+                  onClick={() => updateField('date', scheduledDate)}
+                  className="text-[11px] font-semibold text-[#0D9488] hover:underline cursor-pointer font-metric"
+                >
+                  تلقائي ({formatSlashDate(scheduledDate)})
+                </button>
+              )}
+            </div>
             <input
               id="inv-date"
               type="date"
