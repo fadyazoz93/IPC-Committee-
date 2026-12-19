@@ -62,6 +62,16 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
+  .sidebar-docked-width {
+    width: var(--sidebar-w, 288px);
+  }
+
+  .sidebar-floating-panel {
+    left: var(--sidebar-x, 16px);
+    top: var(--sidebar-y, 72px);
+    width: var(--sidebar-w, 288px);
+  }
+
   /* 1. Checklist & Status Completion: SVG checkmark draw + spring bounce */
   @keyframes check-draw {
     0% {

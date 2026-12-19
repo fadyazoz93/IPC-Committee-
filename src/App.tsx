@@ -147,6 +147,7 @@ export default function App() {
   // Invitation is always first
   const [activeSection, setActiveSection] = useState<WorkspaceSection>('invitation');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [alertAcknowledged, setAlertAcknowledged] = useState(false);
 
@@ -1385,7 +1386,9 @@ export default function App() {
         minuteSummaries={activeCommitteeSummaries}
         selectedMonthKey={activeMinute.monthKey}
         mobileOpen={mobileMenuOpen}
+        desktopCollapsed={desktopSidebarCollapsed}
         onCloseMobile={() => setMobileMenuOpen(false)}
+        onCollapseDesktop={() => setDesktopSidebarCollapsed(true)}
         onSelectCommittee={(id) => void handleSelectCommittee(id)}
         onAddCommittee={handleAddCommittee}
         onUpdateCommittee={handleUpdateCommitteeDetails}
@@ -1402,8 +1405,16 @@ export default function App() {
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden min-w-[42px] min-h-[42px] -mr-1.5 flex items-center justify-center text-slate-700 hover:text-[#0D9488] hover:bg-slate-100 rounded-xl cursor-pointer transition-colors shrink-0"
+              onClick={() => {
+                if (window.innerWidth >= 1024) {
+                  setDesktopSidebarCollapsed(false);
+                } else {
+                  setMobileMenuOpen(true);
+                }
+              }}
+              className={`${
+                desktopSidebarCollapsed ? 'flex' : 'flex lg:hidden'
+              } min-w-[42px] min-h-[42px] -mr-1.5 items-center justify-center text-slate-700 hover:text-[#0D9488] hover:bg-slate-100 rounded-xl cursor-pointer transition-colors shrink-0`}
               aria-label="فتح قائمة اللجان والأشهر"
             >
               <Menu className="w-5 h-5" />
