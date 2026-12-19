@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="محاضر اللجان الشهرية">
+  <defs>
+    <linearGradient id="tealBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#0F766E" />
+    </linearGradient>
+    <linearGradient id="badgeGreen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded Teal App Badge -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#tealBg)" />
+  <rect x="3" y="3" width="58" height="58" rx="14" fill="none" stroke="#5EEAD4" stroke-opacity="0.28" stroke-width="1.5" />
+
+  <!-- Official Minutes Document Sheet (RTL-aligned lines & folded corner) -->
+  <path
+    d="M20 12h21l9 9v27a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z"
+    fill="#FFFFFF"
+  />
+  <!-- Subtle Top Teal Document Header Strip -->
+  <path
+    d="M20 12h21v4H16v0a4 4 0 0 1 4-4z"
+    fill="#CCFBF1"
+  />
+  <!-- Folded Corner Flap -->
+  <path d="M41 12v7a2 2 0 0 0 2 2h7l-9-9z" fill="#99F6E4" />
+
+  <!-- Agenda / Minutes Lines (Right-to-left visual weight) -->
+  <rect x="24" y="25" width="20" height="3.2" rx="1.6" fill="#0F766E" />
+  <rect x="27" y="32" width="17" height="3" rx="1.5" fill="#0D9488" opacity="0.78" />
+  <rect x="30" y="39" width="14" height="3" rx="1.5" fill="#0D9488" opacity="0.52" />
+
+  <!-- Verified Approval Seal Badge (Bottom-Left) -->
+  <circle cx="19" cy="46" r="11" fill="#0F766E" />
+  <circle cx="19" cy="46" r="9.2" fill="url(#badgeGreen)" />
+  <path
+    d="M14.7 46.2l2.9 2.9 6-6.2"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="2.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

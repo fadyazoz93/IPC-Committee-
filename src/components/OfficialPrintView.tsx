@@ -39,10 +39,10 @@ const PageFrame: React.FC<{
   const showHeader = Boolean(headerText || cleanCommitteeName || hasAnyLogo);
 
   return (
-    <article className="print-page bg-white border-2 border-[#0D9488] border-t-[6px] border-t-[#0F766E] rounded-2xl print:rounded-lg p-4 sm:p-8 print:p-7 max-w-[960px] mx-auto shadow-[0_2px_10px_rgba(15,23,42,0.05)] print:shadow-none text-slate-900 space-y-5">
+    <article className="print-page bg-white border-2 print:border-[1.5px] border-[#0D9488] border-t-[6px] print:border-t-[5px] border-t-[#0F766E] rounded-2xl print:rounded-lg p-4 sm:p-8 print:p-4 max-w-[960px] mx-auto shadow-[0_2px_10px_rgba(15,23,42,0.05)] print:shadow-none text-slate-900 space-y-5 print:space-y-3">
       {showHeader && (
         <header
-          className={`grid items-center gap-3 sm:gap-4 pb-3 border-b-2 border-[#CCFBF1] ${
+          className={`grid items-center gap-3 sm:gap-4 print:gap-3 pb-3 print:pb-2 border-b-2 print:border-b border-[#CCFBF1] ${
             hasAnyLogo
               ? 'grid-cols-[minmax(56px,auto)_1fr_minmax(56px,auto)] sm:grid-cols-[minmax(90px,auto)_1fr_minmax(90px,auto)]'
               : 'grid-cols-1'
@@ -54,13 +54,13 @@ const PageFrame: React.FC<{
                 <DriveImage
                   url={settings.rightLogoUrl}
                   alt="الشعار الأيمن"
-                  className="h-14 sm:h-16 w-auto max-w-[115px] object-contain"
+                  className="h-14 sm:h-16 print:h-12 w-auto max-w-[115px] object-contain"
                 />
               )}
             </div>
           )}
 
-          <div className="min-w-0 text-center space-y-1">
+          <div className="min-w-0 text-center space-y-1 print:space-y-0.5">
             {headerText && (
               <div className="whitespace-pre-line text-xs sm:text-sm font-bold text-[#0F172A] leading-5">
                 {headerText}
@@ -79,7 +79,7 @@ const PageFrame: React.FC<{
                 <DriveImage
                   url={settings.leftLogoUrl}
                   alt="الشعار الأيسر"
-                  className="h-14 sm:h-16 w-auto max-w-[115px] object-contain"
+                  className="h-14 sm:h-16 print:h-12 w-auto max-w-[115px] object-contain"
                 />
               )}
             </div>
@@ -134,9 +134,9 @@ const OfficialSixColumnTable: React.FC<{
   const style = PRINT_TABLE_STYLES[variant];
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2.5 print:space-y-1.5">
       <h4
-        className={`text-sm font-bold flex items-center gap-2 pb-1 border-b border-[#E2E8F0] ${style.headingText}`}
+        className={`print-heading-keep text-sm font-bold flex items-center gap-2 pb-1 border-b border-[#E2E8F0] ${style.headingText}`}
       >
         <span aria-hidden="true" className={style.accentDot}>
           ❖
@@ -145,48 +145,48 @@ const OfficialSixColumnTable: React.FC<{
       </h4>
 
       {items.length === 0 ? (
-        <p className="text-xs text-slate-500 border border-[#CBD5E1] rounded-lg p-3 bg-[#F8FAFC]">
+        <p className="text-xs text-slate-500 border border-[#CBD5E1] rounded-lg p-3 print:p-2 bg-[#F8FAFC]">
           لا توجد بنود مسجلة ضمن هذا القسم.
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px] sm:min-w-0 print:min-w-0 text-right border-collapse border border-[#94A3B8] text-xs text-slate-900">
+          <table className="w-full min-w-[600px] sm:min-w-0 print:min-w-0 text-right border-collapse border border-[#94A3B8] text-xs print:text-[11px] text-slate-900">
             <thead>
               <tr className={`${style.theadBg} ${style.theadText} font-bold text-center`}>
-                <th className="border border-[#94A3B8] py-2.5 px-2 w-[23%]">الموضوع</th>
-                <th className="border border-[#94A3B8] py-2.5 px-2 w-[25%]">الإجراءات</th>
-                <th className="border border-[#94A3B8] py-2.5 px-2 w-[14%]">
+                <th className="border border-[#94A3B8] py-2.5 px-2 print:py-1.5 print:px-1.5 w-[23%]">الموضوع</th>
+                <th className="border border-[#94A3B8] py-2.5 px-2 print:py-1.5 print:px-1.5 w-[25%]">الإجراءات</th>
+                <th className="border border-[#94A3B8] py-2.5 px-2 print:py-1.5 print:px-1.5 w-[14%]">
                   المسؤول عن التنفيذ
                 </th>
-                <th className="border border-[#94A3B8] py-2.5 px-2 w-[14%]">
+                <th className="border border-[#94A3B8] py-2.5 px-2 print:py-1.5 print:px-1.5 w-[14%]">
                   مسؤول متابعة التنفيذ
                 </th>
-                <th className="border border-[#94A3B8] py-2.5 px-1.5 w-[10%]">
+                <th className="border border-[#94A3B8] py-2.5 px-1.5 print:py-1.5 print:px-1 w-[10%]">
                   الإطار الزمني
                 </th>
-                <th className="border border-[#94A3B8] py-2.5 px-2 w-[14%]">المعوقات</th>
+                <th className="border border-[#94A3B8] py-2.5 px-2 print:py-1.5 print:px-1.5 w-[14%]">المعوقات</th>
               </tr>
             </thead>
             <tbody className="align-middle">
               {items.map((item, idx) => (
                 <tr key={item.id} className="even:bg-[#F8FAFC]">
-                  <td className="border border-[#94A3B8] py-2 px-2 font-bold text-slate-900 leading-5 text-right">
+                  <td className="border border-[#94A3B8] py-2 px-2 print:py-1.5 print:px-1.5 font-bold text-slate-900 leading-5 text-right">
                     <span className={`font-mono-num ml-1 ${style.numText}`}>{idx + 1}.</span>
                     <span>{item.topic}</span>
                   </td>
-                  <td className="border border-[#94A3B8] py-2 px-2 text-slate-800 leading-5 text-center">
+                  <td className="border border-[#94A3B8] py-2 px-2 print:py-1.5 print:px-1.5 text-slate-800 leading-5 text-center">
                     {item.recommendations}
                   </td>
-                  <td className="border border-[#94A3B8] py-2 px-2 text-slate-800 text-center">
+                  <td className="border border-[#94A3B8] py-2 px-2 print:py-1.5 print:px-1.5 text-slate-800 text-center">
                     {item.executionOwner}
                   </td>
-                  <td className="border border-[#94A3B8] py-2 px-2 text-slate-800 text-center">
+                  <td className="border border-[#94A3B8] py-2 px-2 print:py-1.5 print:px-1.5 text-slate-800 text-center">
                     {item.followupOwner}
                   </td>
-                  <td className="border border-[#94A3B8] py-2 px-1.5 text-slate-900 text-center font-semibold">
+                  <td className="border border-[#94A3B8] py-2 px-1.5 print:py-1.5 print:px-1 text-slate-900 text-center font-semibold">
                     {item.timeframe || 'مستمر'}
                   </td>
-                  <td className="border border-[#94A3B8] py-2 px-2 text-slate-700 leading-5 text-center">
+                  <td className="border border-[#94A3B8] py-2 px-2 print:py-1.5 print:px-1.5 text-slate-700 leading-5 text-center">
                     {item.obstacles || ''}
                   </td>
                 </tr>
@@ -262,7 +262,7 @@ export const OfficialPrintView: React.FC<OfficialPrintViewProps> = ({
   const approverName = settings.approverName.trim();
 
   return (
-    <section className="space-y-6" aria-label="المعاينة الرسمية وطباعة صفحات المحضر">
+    <section className="print-section-wrapper space-y-6 print:space-y-0" aria-label="المعاينة الرسمية وطباعة صفحات المحضر">
       {/* Toolbar (hidden on print) */}
       <div className="no-print bento-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
@@ -314,7 +314,7 @@ export const OfficialPrintView: React.FC<OfficialPrintViewProps> = ({
       </p>
 
       {/* Multi-Page Framed Official Document Stack */}
-      <div className="print-only-container space-y-6 sm:space-y-8">
+      <div className="print-only-container space-y-6 sm:space-y-8 print:space-y-0">
         {/* ================= PAGE 1: جدول أعمال اللجنة ================= */}
         <PageFrame settings={settings} committeeName={committee.name}>
           <AgendaSheetTable
@@ -324,7 +324,7 @@ export const OfficialPrintView: React.FC<OfficialPrintViewProps> = ({
             showSelectedSubItems={showAgendaSubItems}
           />
 
-          <div className="pt-10 pb-4 flex justify-end pl-4 sm:pl-10 print-avoid-break">
+          <div className="pt-10 pb-4 print:pt-5 print:pb-1 flex justify-end pl-4 sm:pl-10 print:pl-6 print-avoid-break">
             <div className="text-center space-y-2 min-w-[190px] pt-3 border-t border-[#E2E8F0]">
               <div className="text-base font-bold text-[#0F766E]">{chairpersonTitle}</div>
               {settings.chairpersonSignatureUrl.trim() ? (
@@ -353,13 +353,13 @@ export const OfficialPrintView: React.FC<OfficialPrintViewProps> = ({
 
         {/* ================= PAGE 2: حضور اجتماع اللجنة (التوقيع) ================= */}
         <PageFrame settings={settings} committeeName={committee.name}>
-          <div className="bg-[#0F766E] text-white py-2.5 px-5 rounded-lg print:rounded-md text-center shadow-[0_1px_2px_rgba(15,118,110,0.18)] print:shadow-none">
-            <h3 className="text-base sm:text-lg font-bold">
+          <div className="bg-[#0F766E] text-white py-2.5 px-5 print:py-2 print:px-4 rounded-lg print:rounded-md text-center shadow-[0_1px_2px_rgba(15,118,110,0.18)] print:shadow-none">
+            <h3 className="text-base sm:text-lg print:text-base font-bold">
               {attendancePageTitle}
             </h3>
           </div>
 
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-3 space-y-1 text-sm font-bold text-slate-900">
+          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-3 print:px-3 print:py-2 space-y-1 text-sm print:text-xs font-bold text-slate-900">
             <p>
               تم عقد اجتماع اللجنة {weekday ? `يوم ${weekday} ` : ''}الموافق{' '}
               <span dir="ltr" className="font-mono-num inline-block text-[#0F766E]">
@@ -371,29 +371,29 @@ export const OfficialPrintView: React.FC<OfficialPrintViewProps> = ({
           </div>
 
           {minute.members.length === 0 ? (
-            <p className="text-xs text-slate-500 border border-[#CBD5E1] rounded-lg p-4 bg-[#F8FAFC]">
+            <p className="text-xs text-slate-500 border border-[#CBD5E1] rounded-lg p-4 print:p-3 bg-[#F8FAFC]">
               لم يتم تسجيل أعضاء اللجنة بعد.
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[400px] sm:min-w-0 print:min-w-0 text-right border-collapse border border-[#94A3B8] text-sm text-slate-900">
+              <table className="w-full min-w-[400px] sm:min-w-0 print:min-w-0 text-right border-collapse border border-[#94A3B8] text-sm print:text-xs text-slate-900">
                 <thead>
                   <tr className="bg-[#E6F7F5] text-[#0F766E] font-bold text-center">
-                    <th className="border border-[#94A3B8] py-2.5 px-2 w-12">م</th>
-                    <th className="border border-[#94A3B8] py-2.5 px-4 w-[48%]">اسم العضو</th>
-                    <th className="border border-[#94A3B8] py-2.5 px-4">التوقيع</th>
+                    <th className="border border-[#94A3B8] py-2.5 px-2 print:py-1.5 w-12">م</th>
+                    <th className="border border-[#94A3B8] py-2.5 px-4 print:py-1.5 print:px-3 w-[48%]">اسم العضو</th>
+                    <th className="border border-[#94A3B8] py-2.5 px-4 print:py-1.5 print:px-3">التوقيع</th>
                   </tr>
                 </thead>
                 <tbody>
                   {minute.members.map((m, idx) => (
                     <tr key={m.id} className="even:bg-[#F8FAFC]">
-                      <td className="border border-[#94A3B8] py-2.5 px-2 text-center font-mono-num font-bold text-[#0D9488]">
+                      <td className="border border-[#94A3B8] py-2.5 px-2 print:py-1.5 text-center font-mono-num font-bold text-[#0D9488]">
                         {idx + 1}
                       </td>
-                      <td className="border border-[#94A3B8] py-2.5 px-4 text-center font-bold text-slate-900">
+                      <td className="border border-[#94A3B8] py-2.5 px-4 print:py-1.5 print:px-3 text-center font-bold text-slate-900">
                         {m.name}
                       </td>
-                      <td className="border border-[#94A3B8] py-2.5 px-4 text-center text-slate-700">
+                      <td className="border border-[#94A3B8] py-2.5 px-4 print:py-1.5 print:px-3 text-center text-slate-700">
                         {m.signature || ''}
                       </td>
                     </tr>
@@ -406,13 +406,13 @@ export const OfficialPrintView: React.FC<OfficialPrintViewProps> = ({
 
         {/* ================= PAGE 3: اجتماع اللجنة (الأعضاء بالوظيفة + ما تم إنجازه) ================= */}
         <PageFrame settings={settings} committeeName={committee.name}>
-          <div className="bg-[#0F766E] text-white py-2.5 px-5 rounded-lg print:rounded-md text-center shadow-[0_1px_2px_rgba(15,118,110,0.18)] print:shadow-none">
-            <h3 className="text-base sm:text-lg font-bold">
+          <div className="bg-[#0F766E] text-white py-2.5 px-5 print:py-2 print:px-4 rounded-lg print:rounded-md text-center shadow-[0_1px_2px_rgba(15,118,110,0.18)] print:shadow-none">
+            <h3 className="text-base sm:text-lg print:text-base font-bold">
               {meetingPageTitle}
             </h3>
           </div>
 
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-3 space-y-1 text-sm font-bold text-slate-900">
+          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-3 print:px-3 print:py-2 space-y-1 text-sm print:text-xs font-bold text-slate-900">
             <p>
               تم عقد اجتماع اللجنة {weekday ? `يوم ${weekday} ` : ''}الموافق{' '}
               <span dir="ltr" className="font-mono-num inline-block text-[#0F766E]">
@@ -425,24 +425,24 @@ export const OfficialPrintView: React.FC<OfficialPrintViewProps> = ({
 
           {minute.members.length > 0 && (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[400px] sm:min-w-0 print:min-w-0 text-right border-collapse border border-[#94A3B8] text-xs sm:text-sm text-slate-900">
+              <table className="w-full min-w-[400px] sm:min-w-0 print:min-w-0 text-right border-collapse border border-[#94A3B8] text-xs sm:text-sm print:text-xs text-slate-900">
                 <thead>
                   <tr className="bg-[#E6F7F5] text-[#0F766E] font-bold text-center">
-                    <th className="border border-[#94A3B8] py-2.5 px-2 w-12">م</th>
-                    <th className="border border-[#94A3B8] py-2.5 px-3 w-[44%]">اسم العضو</th>
-                    <th className="border border-[#94A3B8] py-2.5 px-3">الوظيفة</th>
+                    <th className="border border-[#94A3B8] py-2.5 px-2 print:py-1.5 w-12">م</th>
+                    <th className="border border-[#94A3B8] py-2.5 px-3 print:py-1.5 w-[44%]">اسم العضو</th>
+                    <th className="border border-[#94A3B8] py-2.5 px-3 print:py-1.5">الوظيفة</th>
                   </tr>
                 </thead>
                 <tbody>
                   {minute.members.map((m, idx) => (
                     <tr key={m.id} className="even:bg-[#F8FAFC]">
-                      <td className="border border-[#94A3B8] py-2 px-2 text-center font-mono-num font-bold text-[#0D9488]">
+                      <td className="border border-[#94A3B8] py-2 px-2 print:py-1.5 text-center font-mono-num font-bold text-[#0D9488]">
                         {idx + 1}
                       </td>
-                      <td className="border border-[#94A3B8] py-2 px-3 text-center font-bold text-slate-900">
+                      <td className="border border-[#94A3B8] py-2 px-3 print:py-1.5 text-center font-bold text-slate-900">
                         {m.name}
                       </td>
-                      <td className="border border-[#94A3B8] py-2 px-3 text-center font-semibold text-slate-800">
+                      <td className="border border-[#94A3B8] py-2 px-3 print:py-1.5 text-center font-semibold text-slate-800">
                         {m.department}
                         {m.role && m.role !== 'عضو' ? ` (${m.role})` : ''}
                       </td>
@@ -477,7 +477,7 @@ export const OfficialPrintView: React.FC<OfficialPrintViewProps> = ({
             variant="not_accomplished"
           />
 
-          <div className="pt-3">
+          <div className="pt-3 print:pt-1.5">
             <OfficialSixColumnTable
               heading={`موضوعات اجتماع شهر ${currMonthPlain}`}
               items={minute.currentTopics}
@@ -486,8 +486,8 @@ export const OfficialPrintView: React.FC<OfficialPrintViewProps> = ({
           </div>
 
           {/* Closing Monthly Recommendations */}
-          <div className="mt-4 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-4 space-y-2.5 print-avoid-break">
-            <h4 className="text-sm font-bold text-[#0F766E] flex items-center gap-2 pb-1.5 border-b border-[#E2E8F0]">
+          <div className="mt-4 print:mt-2 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-4 print:p-3 space-y-2.5 print:space-y-1.5">
+            <h4 className="print-heading-keep text-sm font-bold text-[#0F766E] flex items-center gap-2 pb-1.5 print:pb-1 border-b border-[#E2E8F0]">
               <span aria-hidden="true" className="text-[#0D9488]">
                 ❖
               </span>
@@ -499,9 +499,9 @@ export const OfficialPrintView: React.FC<OfficialPrintViewProps> = ({
                 لم تُضف توصيات ختامية بعد.
               </p>
             ) : (
-              <ol className="space-y-1.5 pr-1 text-sm text-slate-900 leading-6">
+              <ol className="space-y-1.5 print:space-y-1 pr-1 text-sm print:text-xs text-slate-900 leading-6 print:leading-5">
                 {closingRecommendations.map((rec, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
+                  <li key={idx} className="flex items-start gap-2 print-avoid-break">
                     <span className="font-mono-num font-bold text-[#0D9488] shrink-0">
                       {idx + 1}.
                     </span>
@@ -513,7 +513,7 @@ export const OfficialPrintView: React.FC<OfficialPrintViewProps> = ({
           </div>
 
           {/* Official Closing Signatures */}
-          <footer className="pt-8 pb-2 border-t border-[#E2E8F0] grid grid-cols-2 gap-8 text-center print-avoid-break">
+          <footer className="pt-8 pb-2 print:pt-4 print:pb-0 border-t border-[#E2E8F0] grid grid-cols-2 gap-8 text-center print-avoid-break">
             <div className="space-y-2">
               <div className="text-base font-bold text-[#0F766E]">{secretaryTitle}</div>
               {settings.secretarySignatureUrl.trim() ? (

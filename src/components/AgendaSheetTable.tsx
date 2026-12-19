@@ -56,10 +56,10 @@ export const AgendaSheetTable: React.FC<AgendaSheetTableProps> = ({
       : getDefaultExtraAgendaItems(minute.monthKey);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 print:space-y-2.5">
       {/* Top Medical Teal Banner matching the app's Clinical Calm visual identity */}
-      <div className="bg-[#0F766E] text-white py-2.5 px-5 rounded-lg print:rounded-md text-center shadow-[0_1px_2px_rgba(15,118,110,0.18)] print:shadow-none">
-        <h3 className="text-base sm:text-lg font-bold tracking-normal">
+      <div className="bg-[#0F766E] text-white py-2.5 px-5 print:py-2 print:px-4 rounded-lg print:rounded-md text-center shadow-[0_1px_2px_rgba(15,118,110,0.18)] print:shadow-none">
+        <h3 className="text-base sm:text-lg print:text-base font-bold tracking-normal">
           {agendaBannerTitle}
         </h3>
       </div>
@@ -71,11 +71,11 @@ export const AgendaSheetTable: React.FC<AgendaSheetTableProps> = ({
             <tr>
               <th
                 scope="row"
-                className="w-36 sm:w-48 bg-[#E6F7F5] border border-[#94A3B8] py-2.5 px-3 text-center text-sm sm:text-base font-bold text-[#0F766E]"
+                className="w-36 sm:w-48 print:w-40 bg-[#E6F7F5] border border-[#94A3B8] py-2.5 px-3 print:py-1.5 text-center text-sm sm:text-base print:text-sm font-bold text-[#0F766E]"
               >
                 رقم الاجتماع
               </th>
-              <td className="border border-[#94A3B8] py-2.5 px-4 text-center text-sm sm:text-base font-bold text-slate-900 tabular-nums">
+              <td className="border border-[#94A3B8] py-2.5 px-4 print:py-1.5 text-center text-sm sm:text-base print:text-sm font-bold text-slate-900 tabular-nums">
                 {meetingNumberDisplay}
               </td>
             </tr>
@@ -83,13 +83,13 @@ export const AgendaSheetTable: React.FC<AgendaSheetTableProps> = ({
             <tr>
               <th
                 scope="row"
-                className="bg-[#E6F7F5] border border-[#94A3B8] py-2.5 px-3 text-center text-sm sm:text-base font-bold text-[#0F766E]"
+                className="bg-[#E6F7F5] border border-[#94A3B8] py-2.5 px-3 print:py-1.5 text-center text-sm sm:text-base print:text-sm font-bold text-[#0F766E]"
               >
                 التاريخ
               </th>
               <td
                 dir="ltr"
-                className="border border-[#94A3B8] py-2.5 px-4 text-center text-sm sm:text-base font-bold font-mono-num text-slate-900"
+                className="border border-[#94A3B8] py-2.5 px-4 print:py-1.5 text-center text-sm sm:text-base print:text-sm font-bold font-mono-num text-slate-900"
               >
                 {dateDisplay}
               </td>
@@ -98,11 +98,11 @@ export const AgendaSheetTable: React.FC<AgendaSheetTableProps> = ({
             <tr>
               <th
                 scope="row"
-                className="bg-[#E6F7F5] border border-[#94A3B8] py-2.5 px-3 text-center text-sm sm:text-base font-bold text-[#0F766E]"
+                className="bg-[#E6F7F5] border border-[#94A3B8] py-2.5 px-3 print:py-1.5 text-center text-sm sm:text-base print:text-sm font-bold text-[#0F766E]"
               >
                 الوقت
               </th>
-              <td className="border border-[#94A3B8] py-2.5 px-4 text-center text-sm sm:text-base font-bold text-slate-900">
+              <td className="border border-[#94A3B8] py-2.5 px-4 print:py-1.5 text-center text-sm sm:text-base print:text-sm font-bold text-slate-900">
                 {timeDisplay}
               </td>
             </tr>
@@ -110,11 +110,11 @@ export const AgendaSheetTable: React.FC<AgendaSheetTableProps> = ({
             <tr>
               <th
                 scope="row"
-                className="bg-[#E6F7F5] border border-[#94A3B8] py-2.5 px-3 text-center text-sm sm:text-base font-bold text-[#0F766E]"
+                className="bg-[#E6F7F5] border border-[#94A3B8] py-2.5 px-3 print:py-1.5 text-center text-sm sm:text-base print:text-sm font-bold text-[#0F766E]"
               >
                 المكان
               </th>
-              <td className="border border-[#94A3B8] py-2.5 px-4 text-center text-sm sm:text-base font-bold text-slate-900">
+              <td className="border border-[#94A3B8] py-2.5 px-4 print:py-1.5 text-center text-sm sm:text-base print:text-sm font-bold text-slate-900">
                 {locationDisplay}
               </td>
             </tr>
@@ -122,12 +122,12 @@ export const AgendaSheetTable: React.FC<AgendaSheetTableProps> = ({
             <tr>
               <th
                 scope="row"
-                className="bg-[#E6F7F5] border border-[#94A3B8] py-4 px-3 text-center text-sm sm:text-base font-bold text-[#0F766E] align-middle"
+                className="bg-[#E6F7F5] border border-[#94A3B8] py-4 px-3 print:py-2.5 text-center text-sm sm:text-base print:text-sm font-bold text-[#0F766E] align-middle"
               >
                 الموضوعات
               </th>
-              <td className="border border-[#94A3B8] py-4 px-5 text-right align-top">
-                <ol className="space-y-2.5 text-sm sm:text-[15px] font-bold text-slate-900 leading-7">
+              <td className="border border-[#94A3B8] py-4 px-5 print:py-2.5 print:px-4 text-right align-top">
+                <ol className="space-y-2.5 print:space-y-1.5 text-sm sm:text-[15px] print:text-sm font-bold text-slate-900 leading-7 print:leading-6">
                   {/* 1. Accomplished from previous month */}
                   <li>
                     <div>

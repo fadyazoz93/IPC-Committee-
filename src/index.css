@@ -596,12 +596,12 @@
 }
 
 /* ==========================================================================
-   STRICT PRINT PRESERVATION & ISOLATION RULES (100% PRESERVED + FROZEN)
+   PRINT LAYOUT: ZERO BLANK PAGES & BALANCED EXECUTIVE A4 MARGINS
    ========================================================================== */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 14mm 12mm;
+    margin: 10mm 10mm;
   }
 
   *,
@@ -614,13 +614,36 @@
     print-color-adjust: exact !important;
   }
 
-  body {
+  html,
+  body,
+  #root {
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
     background: #ffffff !important;
     color: #0f172a !important;
+    overflow: visible !important;
   }
 
   .no-print {
     display: none !important;
+  }
+
+  /* Flatten outer flex/min-h-screen/padded shells so Chrome/Safari never emit blank pages */
+  .app-print-shell,
+  .app-print-column,
+  .app-print-main,
+  .print-section-wrapper {
+    display: block !important;
+    min-height: 0 !important;
+    height: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
   }
 
   .bento-card,
@@ -632,42 +655,58 @@
   }
 
   .print-only-container {
+    display: block !important;
     box-shadow: none !important;
     border: none !important;
     padding: 0 !important;
     margin: 0 !important;
     max-width: 100% !important;
     width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .print-only-container > * + * {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
   }
 
   .print-page {
+    display: block !important;
+    box-sizing: border-box !important;
     box-shadow: none !important;
     margin: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    page-break-after: always;
-    break-after: page;
+    page-break-before: auto;
+    break-before: auto;
+    page-break-after: auto !important;
+    break-after: auto !important;
   }
 
-  .print-page:last-child {
-    page-break-after: auto;
-    break-after: auto;
+  /* Break BEFORE pages 2..N only — never AFTER the last page, eliminating trailing blank sheets */
+  .print-page + .print-page {
+    page-break-before: always !important;
+    break-before: page !important;
   }
 
-  .print-only-container,
   .print-page .overflow-x-auto {
     overflow: visible !important;
   }
 
+  .print-heading-keep {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
   table {
     page-break-inside: auto;
+    width: 100% !important;
   }
 
   tr,
   .print-avoid-break {
     break-inside: avoid;
     page-break-inside: avoid;
-    page-break-after: auto;
   }
 
   thead {

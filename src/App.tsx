@@ -1378,7 +1378,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] text-slate-900">
+    <div className="app-print-shell min-h-screen flex bg-[#F8FAFC] text-slate-900">
       <Sidebar
         committees={data.committees}
         selectedCommitteeId={activeCommittee.id}
@@ -1396,7 +1396,7 @@ export default function App() {
         onImportBackup={handleImportBackup}
       />
 
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="app-print-column flex-1 min-w-0 flex flex-col">
         {/* Sticky Clinical Glassmorphism Top Bar */}
         <header className="no-print glass-header sticky top-0 z-30 border-b border-[#E2E8F0] px-3 sm:px-6 lg:px-8 h-14 lg:h-16 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -1544,7 +1544,7 @@ export default function App() {
           </div>
         </div>
 
-        <main className="flex-1 px-3 sm:px-6 lg:px-8 py-4 sm:py-5 lg:py-6 pb-24 lg:pb-8 max-w-[1360px] w-full mx-auto space-y-4 sm:space-y-5">
+        <main className="app-print-main flex-1 px-3 sm:px-6 lg:px-8 py-4 sm:py-5 lg:py-6 pb-24 lg:pb-8 max-w-[1360px] w-full mx-auto space-y-4 sm:space-y-5">
           {activeSection === 'invitation' && (
             <InvitationSection
               committee={activeCommittee}
