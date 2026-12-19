@@ -56,6 +56,7 @@ import {
   AnimatedStatusCheck,
 } from './components/MedicalIcons';
 import {
+  deleteCommitteeFromTurso,
   deleteMinuteFromTurso,
   fetchTursoArchive,
   fetchTursoBootstrap,
@@ -538,6 +539,154 @@ export default function App() {
     setSelectedMonthKey(initialMinute.monthKey);
     setActiveSection('invitation');
     showToast(`تم إنشاء ${name} بنجاح`);
+  };
+
+  const handleUpdateCommitteeDetails = (
+    committeeId: string,
+    name: string,
+    organization: string,
+    description: string,
+  ) => {
+    const target = data.committees.find((c) => c.id === committeeId);
+    if (!target) return;
+
+    const normalizedOrg = organization || 'الإدارة العامة';
+    const baseSettings = buildDefaultCommitteeSettings(target);
+    const orgChanged = normalizedOrg !== target.organization;
+
+    const updatedCommittee: Committee = {
+      ...target,
+      name,
+      organization: normalizedOrg,
+      description,
+      settings: orgChanged
+        ? { ...baseSettings, headerLines: normalizedOrg }
+        : baseSettings,
+    };
+
+    setData((prev) => ({
+      ...prev,
+      committees: prev.committees.map((c) =>
+        c.id === updatedCommittee.id ? updatedCommittee : c,
+      ),
+    }));
+    scheduleCommitteeSync(updatedCommittee, undefined, true);
+    showToast(`تم حفظ تعديلات ${name}`);
+  };
+
+  const handleDeleteCommittee = async (committeeId: string) => {
+    if (data.committees.length <= 1) return;
+
+    const deletedCommittee = data.committees.find((c) => c.id === committeeId);
+    const remainingCommittees = data.committees.filter((c) => c.id !== committeeId);
+    if (!deletedCommittee || remainingCommittees.length === 0) return;
+
+    const nextCommittee = remainingCommittees[0];
+    const isDeletingSelected = selectedCommitteeId === committeeId;
+
+    // Fetch next committee's latest window BEFORE mutating state so activeMinute never flickers undefined
+    let fetchedNextMinutes: MonthlyMinute[] = [];
+    let fetchedNextSummaries: MinuteSummary[] | undefined;
+
+    if (
+      isDeletingSelected &&
+      storageModeRef.current === 'turso' &&
+      !loadedCommitteesRef.current.has(nextCommittee.id) &&
+      !archiveLoadedRef.current
+    ) {
+      try {
+        const res = await fetchTursoMinutesWindow(nextCommittee.id, undefined, true);
+        loadedCommitteesRef.current.add(nextCommittee.id);
+        fetchedNextMinutes = res.minutes ?? [];
+        fetchedNextSummaries = res.summaries;
+      } catch {
+        // Proceed cleanly with local state fallback
+      }
+    }
+
+    // Cancel any pending debounced syncs for the deleted committee and its minutes
+    const pendingCommTimer = committeeSyncTimersRef.current[committeeId];
+    if (pendingCommTimer) {
+      window.clearTimeout(pendingCommTimer);
+      delete committeeSyncTimersRef.current[committeeId];
+    }
+    for (const m of data.minutes) {
+      if (m.committeeId === committeeId && minuteSyncTimersRef.current[m.id]) {
+        window.clearTimeout(minuteSyncTimersRef.current[m.id]);
+        delete minuteSyncTimersRef.current[m.id];
+      }
+    }
+
+    const removedInMemoryCount = data.minutes.filter(
+      (m) => m.committeeId === committeeId,
+    ).length;
+    const removedSummariesCount = summariesByCommittee[committeeId]?.length ?? 0;
+    const removedCount = Math.max(removedInMemoryCount, removedSummariesCount);
+
+    let nextPool = data.minutes.filter((m) => m.committeeId !== committeeId);
+    if (fetchedNextMinutes.length > 0) {
+      nextPool = mergeMinutesLists(nextPool, fetchedNextMinutes);
+    }
+
+    let createdFallbackMinute: MonthlyMinute | null = null;
+    let nextMonthKeyToSelect = selectedMonthKey;
+
+    if (isDeletingSelected) {
+      const nextCommMinutes = nextPool
+        .filter((m) => m.committeeId === nextCommittee.id)
+        .sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+
+      if (nextCommMinutes.length > 0) {
+        nextMonthKeyToSelect = nextCommMinutes[0].monthKey;
+      } else {
+        createdFallbackMinute = createEmptyMinute(nextCommittee, '2026-12', null);
+        nextPool = [...nextPool, createdFallbackMinute];
+        nextMonthKeyToSelect = createdFallbackMinute.monthKey;
+      }
+    }
+
+    loadedCommitteesRef.current.delete(committeeId);
+
+    setData({
+      committees: remainingCommittees,
+      minutes: nextPool,
+    });
+
+    setSummariesByCommittee((prev) => {
+      const updated = { ...prev };
+      delete updated[committeeId];
+      if (fetchedNextSummaries) {
+        updated[nextCommittee.id] = fetchedNextSummaries;
+      }
+      if (createdFallbackMinute) {
+        updated[nextCommittee.id] = [minuteToSummary(createdFallbackMinute)];
+      }
+      return updated;
+    });
+
+    setTursoTotalMinutesCount((c) => {
+      if (c === null) return null;
+      const delta = (createdFallbackMinute ? 1 : 0) - removedCount;
+      return Math.max(0, c + delta);
+    });
+
+    if (isDeletingSelected) {
+      setSelectedCommitteeId(nextCommittee.id);
+      setSelectedMonthKey(nextMonthKeyToSelect);
+      setActiveSection('invitation');
+    }
+
+    if (createdFallbackMinute) {
+      scheduleMinuteSync(createdFallbackMinute, true);
+    }
+
+    if (storageModeRef.current === 'turso') {
+      void deleteCommitteeFromTurso(committeeId).catch(() => {
+        showToast('تعذر حذف اللجنة من قاعدة البيانات');
+      });
+    }
+
+    showToast(`تم حذف ${deletedCommittee.name} وجميع محاضرها`);
   };
 
   const handleUpdateCommitteeName = (name: string) => {
@@ -1239,6 +1388,8 @@ export default function App() {
         onCloseMobile={() => setMobileMenuOpen(false)}
         onSelectCommittee={(id) => void handleSelectCommittee(id)}
         onAddCommittee={handleAddCommittee}
+        onUpdateCommittee={handleUpdateCommitteeDetails}
+        onDeleteCommittee={(id) => void handleDeleteCommittee(id)}
         onSelectMonth={(mk) => void handleSelectMonth(mk)}
         onDeleteMonth={(id) => void handleDeleteMonth(id)}
         onExportBackup={() => void handleExportBackup()}

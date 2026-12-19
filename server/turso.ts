@@ -514,6 +514,24 @@ export async function deleteMinuteInTurso(minuteId: string): Promise<void> {
   });
 }
 
+export async function deleteCommitteeInTurso(committeeId: string): Promise<void> {
+  await ensureTursoSchema();
+  const client = getTursoClient();
+  await client.batch(
+    [
+      {
+        sql: `DELETE FROM monthly_minutes WHERE committee_id = ?`,
+        args: [committeeId],
+      },
+      {
+        sql: `DELETE FROM committees WHERE id = ?`,
+        args: [committeeId],
+      },
+    ],
+    'write',
+  );
+}
+
 export async function restoreFullBackupToTurso(
   committees: Committee[],
   minutes: MonthlyMinute[],

@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Committee, MonthlyMinute } from '../src/types/minutes.js';
 import {
+  deleteCommitteeInTurso,
   deleteMinuteInTurso,
   fetchArchiveMinutes,
   fetchBootstrapData,
@@ -220,17 +221,33 @@ export async function handleCommittees(
   req: ApiRequest,
   res: ServerResponse,
 ): Promise<void> {
-  if (req.method !== 'POST' && req.method !== 'PUT') {
+  if (req.method !== 'POST' && req.method !== 'PUT' && req.method !== 'DELETE') {
     sendJson(res, 405, { error: 'Method not allowed' });
     return;
   }
 
   if (!isTursoConfigured()) {
+    if (req.method === 'DELETE') {
+      sendJson(res, 200, { mode: 'local', deleted: false });
+      return;
+    }
     sendJson(res, 200, { mode: 'local', saved: false });
     return;
   }
 
   try {
+    if (req.method === 'DELETE') {
+      const id = getQueryParam(req, 'id');
+      if (!isValidId(id)) {
+        sendJson(res, 400, { error: 'معرف اللجنة غير صالح' });
+        return;
+      }
+
+      await deleteCommitteeInTurso(id);
+      sendJson(res, 200, { mode: 'turso', deleted: true });
+      return;
+    }
+
     const body = await readJsonBody<{
       committee?: unknown;
       initialMinute?: unknown;

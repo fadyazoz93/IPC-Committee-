@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Plus,
   Calendar,
@@ -8,6 +8,7 @@ import {
   X,
   Trash2,
   ShieldCheck,
+  Pencil,
 } from 'lucide-react';
 import { Committee, MinuteSummary } from '../types/minutes';
 import { ARABIC_MONTHS, formatMonthKeyArabic } from '../utils/months';
@@ -21,6 +22,13 @@ interface SidebarProps {
   onCloseMobile: () => void;
   onSelectCommittee: (committeeId: string) => void;
   onAddCommittee: (name: string, organization: string, description: string) => void;
+  onUpdateCommittee: (
+    committeeId: string,
+    name: string,
+    organization: string,
+    description: string,
+  ) => void;
+  onDeleteCommittee: (committeeId: string) => void;
   onSelectMonth: (monthKey: string) => void;
   onDeleteMonth: (minuteId: string) => void;
   onExportBackup: () => void;
@@ -38,6 +46,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   onSelectCommittee,
   onAddCommittee,
+  onUpdateCommittee,
+  onDeleteCommittee,
   onSelectMonth,
   onDeleteMonth,
   onExportBackup,
@@ -47,12 +57,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [pickerYear, setPickerYear] = useState(selectedYear || '2026');
   const [pickerMonth, setPickerMonth] = useState(selectedMonth || '12');
 
-  const [showCommitteeModal, setShowCommitteeModal] = useState(false);
+  const [committeeModalMode, setCommitteeModalMode] = useState<'add' | 'edit' | null>(null);
   const [newName, setNewName] = useState('');
   const [newOrg, setNewOrg] = useState('');
   const [newDesc, setNewDesc] = useState('');
 
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmDeleteCommittee, setConfirmDeleteCommittee] = useState(false);
+
+  const activeCommittee =
+    committees.find((c) => c.id === selectedCommitteeId) ?? committees[0];
+
+  useEffect(() => {
+    setConfirmDeleteCommittee(false);
+  }, [selectedCommitteeId]);
 
   const sortedMinutes = [...minuteSummaries].sort((a, b) =>
     b.monthKey.localeCompare(a.monthKey),
@@ -65,14 +83,40 @@ export const Sidebar: React.FC<SidebarProps> = ({
     onCloseMobile();
   };
 
-  const handleCreateCommittee = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newName.trim()) return;
-    onAddCommittee(newName.trim(), newOrg.trim(), newDesc.trim());
+  const openAddCommitteeModal = () => {
+    setConfirmDeleteCommittee(false);
     setNewName('');
     setNewOrg('');
     setNewDesc('');
-    setShowCommitteeModal(false);
+    setCommitteeModalMode('add');
+  };
+
+  const openEditCommitteeModal = () => {
+    if (!activeCommittee) return;
+    setConfirmDeleteCommittee(false);
+    setNewName(activeCommittee.name);
+    setNewOrg(activeCommittee.organization);
+    setNewDesc(activeCommittee.description);
+    setCommitteeModalMode('edit');
+  };
+
+  const handleSubmitCommittee = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    if (committeeModalMode === 'edit' && activeCommittee) {
+      onUpdateCommittee(
+        activeCommittee.id,
+        newName.trim(),
+        newOrg.trim(),
+        newDesc.trim(),
+      );
+    } else {
+      onAddCommittee(newName.trim(), newOrg.trim(), newDesc.trim());
+    }
+    setNewName('');
+    setNewOrg('');
+    setNewDesc('');
+    setCommitteeModalMode(null);
   };
 
   const sidebarContent = (
@@ -109,7 +153,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </label>
           <button
             type="button"
-            onClick={() => setShowCommitteeModal(true)}
+            onClick={openAddCommitteeModal}
             className="group inline-flex items-center gap-1 text-xs font-semibold text-[#0D9488] hover:text-[#0F766E] cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 nav-icon-interactive" aria-hidden="true" />
@@ -120,7 +164,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <select
           id="committee-select"
           value={selectedCommitteeId}
-          onChange={(e) => onSelectCommittee(e.target.value)}
+          onChange={(e) => {
+            setConfirmDeleteCommittee(false);
+            onSelectCommittee(e.target.value);
+          }}
           className="w-full px-3 py-2 text-sm font-semibold text-slate-900 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488] transition-colors"
         >
           {committees.map((c) => (
@@ -129,6 +176,67 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </option>
           ))}
         </select>
+
+        {activeCommittee && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={openEditCommitteeModal}
+              className="group flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white hover:text-[#0D9488] hover:border-[#0D9488]/40 border border-[#E2E8F0] rounded-xl transition-colors cursor-pointer"
+            >
+              <Pencil
+                className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#0D9488] nav-icon-interactive"
+                aria-hidden="true"
+              />
+              <span>تعديل اللجنة</span>
+            </button>
+
+            {committees.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteCommittee((prev) => !prev)}
+                className={`group flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold border rounded-xl transition-colors cursor-pointer ${
+                  confirmDeleteCommittee
+                    ? 'text-[#B91C1C] bg-[#FEF2F2] border-[#FECACA]'
+                    : 'text-slate-600 bg-white hover:text-[#EF4444] hover:border-[#FECACA] hover:bg-[#FEF2F2]/60 border-[#E2E8F0]'
+                }`}
+              >
+                <Trash2
+                  className="w-3.5 h-3.5 nav-icon-interactive"
+                  aria-hidden="true"
+                />
+                <span>حذف اللجنة</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {confirmDeleteCommittee && activeCommittee && committees.length > 1 && (
+          <div className="p-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] space-y-2">
+            <p className="text-[11px] font-semibold text-[#B91C1C] leading-relaxed">
+              حذف «{activeCommittee.name}» وجميع محاضرها نهائياً؟
+            </p>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onDeleteCommittee(activeCommittee.id);
+                  setConfirmDeleteCommittee(false);
+                }}
+                className="flex-1 px-2.5 py-1.5 text-[11px] font-semibold text-white bg-[#EF4444] hover:bg-red-600 rounded-lg transition-colors cursor-pointer"
+              >
+                تأكيد الحذف
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteCommittee(false)}
+                className="flex-1 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-[#E2E8F0] rounded-lg transition-colors cursor-pointer"
+              >
+                إلغاء
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Quick Month Jump / Create */}
@@ -318,25 +426,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       )}
 
-      {/* Add Committee Modal (Bottom-sheet on mobile, dialog on desktop) */}
-      {showCommitteeModal && (
+      {/* Add / Edit Committee Modal (Bottom-sheet on mobile, dialog on desktop) */}
+      {committeeModalMode && (
         <div
           className="no-print fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/40 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="add-committee-title"
+          aria-labelledby="committee-modal-title"
         >
           <div className="w-full sm:max-w-md max-h-[90dvh] flex flex-col bg-white border border-[#E2E8F0] rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden pb-safe sm:pb-0">
             <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
               <div className="w-10 h-1 rounded-full bg-slate-300" aria-hidden="true" />
             </div>
             <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
-              <h3 id="add-committee-title" className="text-base font-bold text-slate-900">
-                إضافة لجنة جديدة
+              <h3 id="committee-modal-title" className="text-base font-bold text-slate-900">
+                {committeeModalMode === 'edit' ? 'تعديل بيانات اللجنة' : 'إضافة لجنة جديدة'}
               </h3>
               <button
                 type="button"
-                onClick={() => setShowCommitteeModal(false)}
+                onClick={() => setCommitteeModalMode(null)}
                 className="w-9 h-9 inline-flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer"
                 aria-label="إغلاق"
               >
@@ -344,7 +452,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleCreateCommittee} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
+            <form onSubmit={handleSubmitCommittee} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
               <div>
                 <label
                   htmlFor="comm-name"
@@ -400,7 +508,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="pt-3 border-t border-[#E2E8F0] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowCommitteeModal(false)}
+                  onClick={() => setCommitteeModalMode(null)}
                   className="min-h-[44px] sm:min-h-0 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-[#E2E8F0] hover:bg-slate-50 rounded-xl cursor-pointer"
                 >
                   إلغاء
@@ -409,7 +517,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="submit"
                   className="min-h-[44px] sm:min-h-0 px-4 py-2 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-xl cursor-pointer"
                 >
-                  إنشاء اللجنة
+                  {committeeModalMode === 'edit' ? 'حفظ التعديلات' : 'إنشاء اللجنة'}
                 </button>
               </div>
             </form>
