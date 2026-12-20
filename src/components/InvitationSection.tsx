@@ -3,6 +3,8 @@ import {
   Plus,
   Trash2,
   RotateCcw,
+  Download,
+  Printer,
 } from 'lucide-react';
 import {
   Committee,
@@ -19,6 +21,9 @@ import {
   getArabicWeekday,
   getDefaultExtraAgendaItems,
 } from '../utils/months';
+import { buildDefaultCommitteeSettings } from '../utils/storage';
+import { DriveImage } from '../utils/driveImage';
+import { downloadStandaloneInvitationPng } from '../utils/exportInvitation';
 import { AgendaSheetTable } from './AgendaSheetTable';
 import { PreviousMonthReview } from './PreviousMonthReview';
 
@@ -36,6 +41,7 @@ interface InvitationSectionProps {
   ) => void;
   onQuickAddCurrentTopic: (topicTitle: string) => void;
   onSelectMonth: (monthKey: string) => void;
+  onNotify?: (message: string) => void;
 }
 
 export const InvitationSection: React.FC<InvitationSectionProps> = ({
@@ -48,10 +54,26 @@ export const InvitationSection: React.FC<InvitationSectionProps> = ({
   onClassifyCandidate,
   onQuickAddCurrentTopic,
   onSelectMonth,
+  onNotify,
 }) => {
   const { invitation, monthKey } = minute;
   const [quickTopicTitle, setQuickTopicTitle] = useState('');
   const [newExtraAgenda, setNewExtraAgenda] = useState('');
+  const [includeSubItemsInExport, setIncludeSubItemsInExport] = useState(false);
+  const [isExportingPng, setIsExportingPng] = useState(false);
+
+  const settings = buildDefaultCommitteeSettings(committee, minute);
+  const headerText = settings.headerLines.trim();
+  const cleanCommitteeName = committee.name.trim();
+  const showCommitteeInHeader =
+    cleanCommitteeName.length > 0 && !headerText.includes(cleanCommitteeName);
+  const hasRightLogo = settings.rightLogoUrl.trim().length > 0;
+  const hasLeftLogo = settings.leftLogoUrl.trim().length > 0;
+  const hasAnyLogo = hasRightLogo || hasLeftLogo;
+  const showHeader = Boolean(headerText || cleanCommitteeName || hasAnyLogo);
+  const chairpersonTitle = settings.chairpersonTitle.trim() || 'رئيس اللجنة';
+  const chairpersonName =
+    settings.chairpersonName.trim() || minute.invitation.chairperson || '';
 
   const autoMeetingNumber = formatMeetingNumberArabic(monthKey);
   const scheduledDate = calculateScheduledMeetingDate(
@@ -109,10 +131,71 @@ export const InvitationSection: React.FC<InvitationSectionProps> = ({
     setQuickTopicTitle('');
   };
 
+  const handleDownloadInvitationPng = async () => {
+    if (isExportingPng) return;
+    setIsExportingPng(true);
+    try {
+      await downloadStandaloneInvitationPng({
+        committee,
+        minute,
+        previousMonthKey: previousMinute?.monthKey,
+        includeSubItems: includeSubItemsInExport,
+      });
+      onNotify?.('تم تنزيل صورة الدعوة منفردة جاهزة للإرسال');
+    } catch {
+      onNotify?.('تعذر إنشاء صورة الدعوة، يمكنك استخدام خيار حفظ PDF');
+    } finally {
+      setIsExportingPng(false);
+    }
+  };
+
+  const handlePrintStandaloneInvitation = () => {
+    window.print();
+  };
+
   return (
-    <section className="space-y-4 sm:space-y-5" aria-label="الدعوة وجدول أعمال اللجنة">
-      {/* Live Official Agenda Table matching the user's exact reference layout */}
-      <div className="bento-card p-4 sm:p-6">
+    <section
+      className="print-section-wrapper space-y-4 sm:space-y-5 print:space-y-0"
+      aria-label="الدعوة وجدول أعمال اللجنة"
+    >
+      {/* Live Official Agenda Table + Standalone Export Actions (Screen Only) */}
+      <div className="no-print bento-card p-4 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-[#E2E8F0]">
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={includeSubItemsInExport}
+              onChange={(e) => setIncludeSubItemsInExport(e.target.checked)}
+              className="accent-[#0D9488]"
+            />
+            <span>تضمين تفاصيل البنود عند تنزيل الدعوة</span>
+          </label>
+
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleDownloadInvitationPng()}
+              disabled={isExportingPng}
+              className="group inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-0 px-3.5 py-2 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] disabled:opacity-60 rounded-xl transition-colors whitespace-nowrap cursor-pointer shadow-[0_1px_2px_rgba(13,148,136,0.22)]"
+            >
+              <Download className="w-3.5 h-3.5 nav-icon-interactive" aria-hidden="true" />
+              <span>{isExportingPng ? 'جارٍ التجهيز...' : 'تنزيل الدعوة (صورة)'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePrintStandaloneInvitation}
+              className="group inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-0 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:text-[#0D9488] hover:border-[#0D9488]/40 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Printer
+                className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#0D9488] nav-icon-interactive"
+                aria-hidden="true"
+              />
+              <span>حفظ الدعوة PDF</span>
+            </button>
+          </div>
+        </div>
+
         <div className="overflow-x-auto">
           <AgendaSheetTable
             committee={committee}
@@ -123,18 +206,105 @@ export const InvitationSection: React.FC<InvitationSectionProps> = ({
         </div>
       </div>
 
+      {/* Standalone 1-Page Official Invitation Frame (Printed/Saved as PDF ONLY when printing from Invitation tab) */}
+      <div className="hidden print:block print-only-container">
+        <article className="print-page bg-white border-[1.5px] border-[#0D9488] border-t-[5px] border-t-[#0F766E] rounded-lg p-4 max-w-[960px] mx-auto text-slate-900 space-y-3">
+          {showHeader && (
+            <header
+              className={`grid items-center gap-3 pb-2 border-b border-[#CCFBF1] ${
+                hasAnyLogo
+                  ? 'grid-cols-[minmax(90px,auto)_1fr_minmax(90px,auto)]'
+                  : 'grid-cols-1'
+              }`}
+            >
+              {hasAnyLogo && (
+                <div className="flex justify-start shrink-0">
+                  {hasRightLogo && (
+                    <DriveImage
+                      url={settings.rightLogoUrl}
+                      alt="الشعار الأيمن"
+                      className="h-12 w-auto max-w-[115px] object-contain"
+                    />
+                  )}
+                </div>
+              )}
+
+              <div className="min-w-0 text-center space-y-0.5">
+                {headerText && (
+                  <div className="whitespace-pre-line text-sm font-bold text-[#0F172A] leading-5">
+                    {headerText}
+                  </div>
+                )}
+                {showCommitteeInHeader && (
+                  <div className="text-sm font-bold text-[#0F766E] leading-5">
+                    {cleanCommitteeName}
+                  </div>
+                )}
+              </div>
+
+              {hasAnyLogo && (
+                <div className="flex justify-end shrink-0">
+                  {hasLeftLogo && (
+                    <DriveImage
+                      url={settings.leftLogoUrl}
+                      alt="الشعار الأيسر"
+                      className="h-12 w-auto max-w-[115px] object-contain"
+                    />
+                  )}
+                </div>
+              )}
+            </header>
+          )}
+
+          <AgendaSheetTable
+            committee={committee}
+            minute={minute}
+            previousMonthKey={previousMinute?.monthKey}
+            showSelectedSubItems={includeSubItemsInExport}
+          />
+
+          <div className="pt-5 pb-1 flex justify-end pl-6 print-avoid-break">
+            <div className="text-center space-y-2 min-w-[190px] pt-3 border-t border-[#E2E8F0]">
+              <div className="text-base font-bold text-[#0F766E]">{chairpersonTitle}</div>
+              {settings.chairpersonSignatureUrl.trim() ? (
+                <div className="py-1 flex justify-center">
+                  <DriveImage
+                    url={settings.chairpersonSignatureUrl}
+                    alt={`توقيع ${chairpersonTitle}`}
+                    className="h-12 max-w-[170px] object-contain"
+                  />
+                </div>
+              ) : settings.chairpersonSignatureText.trim() ? (
+                <div className="py-1 text-sm font-semibold italic text-slate-800">
+                  {settings.chairpersonSignatureText}
+                </div>
+              ) : (
+                <div className="h-8 border-b border-dashed border-[#CBD5E1] w-36 mx-auto" />
+              )}
+              {chairpersonName && (
+                <div className="text-xs font-semibold text-slate-700">
+                  {chairpersonName}
+                </div>
+              )}
+            </div>
+          </div>
+        </article>
+      </div>
+
       {/* Interactive Previous-Month Topics Selection (Feeds items 1 & 2 automatically) */}
-      <PreviousMonthReview
-        currentMonthKey={monthKey}
-        previousMinute={previousMinute}
-        isExactPreviousMonth={isExactPreviousMonth}
-        candidates={previousCandidates}
-        onClassifyCandidate={onClassifyCandidate}
-        onSelectMonth={onSelectMonth}
-      />
+      <div className="no-print">
+        <PreviousMonthReview
+          currentMonthKey={monthKey}
+          previousMinute={previousMinute}
+          isExactPreviousMonth={isExactPreviousMonth}
+          candidates={previousCandidates}
+          onClassifyCandidate={onClassifyCandidate}
+          onSelectMonth={onSelectMonth}
+        />
+      </div>
 
       {/* Editable Agenda Fields: Meeting Number, Date, Time, Location, Agenda Items */}
-      <div className="bento-card p-4 sm:p-6 space-y-6">
+      <div className="no-print bento-card p-4 sm:p-6 space-y-6">
         <div className="text-sm font-bold text-slate-900 pb-3 border-b border-[#E2E8F0]">
           تعديل بيانات الدعوة وجدول الأعمال
         </div>

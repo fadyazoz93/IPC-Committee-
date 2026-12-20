@@ -13,6 +13,7 @@ import {
   Pin,
   PanelRightClose,
   PanelLeftClose,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { Committee, MinuteSummary } from '../types/minutes';
 import { ARABIC_MONTHS, formatMonthKeyArabic } from '../utils/months';
@@ -37,6 +38,7 @@ interface SidebarProps {
   onDeleteCommittee: (committeeId: string) => void;
   onSelectMonth: (monthKey: string) => void;
   onDeleteMonth: (minuteId: string) => void;
+  onOpenExcelImport: () => void;
   onExportBackup: () => void;
   onImportBackup: (file: File) => void;
 }
@@ -104,6 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onDeleteCommittee,
   onSelectMonth,
   onDeleteMonth,
+  onOpenExcelImport,
   onExportBackup,
   onImportBackup,
 }) => {
@@ -738,33 +741,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
-      {/* Local Backup Footer */}
-      <div className="p-3 pb-safe border-t border-[#E2E8F0] flex items-center gap-2 bg-[#F8FAFC]/60 shrink-0">
+      {/* Excel Import & Local Backup Footer */}
+      <div className="p-3 pb-safe border-t border-[#E2E8F0] space-y-2 bg-[#F8FAFC]/60 shrink-0">
         <button
           type="button"
-          onClick={onExportBackup}
-          className="group flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:text-[#0D9488] hover:border-[#0D9488]/40 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+          onClick={() => {
+            onOpenExcelImport();
+            if (!isDesktop) onCloseMobile();
+          }}
+          className="group w-full min-h-[40px] inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold text-[#0F766E] bg-[#F0FDFA] hover:bg-[#CCFBF1]/70 border border-[#99F6E4] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
         >
-          <Download className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#0D9488] nav-icon-interactive" aria-hidden="true" />
-          <span>نسخة احتياطية</span>
+          <FileSpreadsheet
+            className="w-4 h-4 text-[#0D9488] nav-icon-interactive"
+            aria-hidden="true"
+          />
+          <span>استيراد محاضر من Excel</span>
         </button>
 
-        <label className="group flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:text-[#0D9488] hover:border-[#0D9488]/40 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap cursor-pointer">
-          <Upload className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#0D9488] nav-icon-interactive" aria-hidden="true" />
-          <span>استعادة</span>
-          <input
-            type="file"
-            accept="application/json"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) {
-                onImportBackup(file);
-                e.target.value = '';
-              }
-            }}
-          />
-        </label>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onExportBackup}
+            className="group flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:text-[#0D9488] hover:border-[#0D9488]/40 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#0D9488] nav-icon-interactive" aria-hidden="true" />
+            <span>نسخة احتياطية</span>
+          </button>
+
+          <label className="group flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:text-[#0D9488] hover:border-[#0D9488]/40 border border-[#E2E8F0] rounded-xl transition-colors whitespace-nowrap cursor-pointer">
+            <Upload className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#0D9488] nav-icon-interactive" aria-hidden="true" />
+            <span>استعادة</span>
+            <input
+              type="file"
+              accept="application/json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  onImportBackup(file);
+                  e.target.value = '';
+                }
+              }}
+            />
+          </label>
+        </div>
       </div>
 
       {/* Desktop Width Resize Handle */}

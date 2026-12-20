@@ -51,6 +51,12 @@ import { TopicsSection } from './components/TopicsSection';
 import { OfficialPrintView } from './components/OfficialPrintView';
 import { SettingsSection } from './components/SettingsSection';
 import { ArchiveSection } from './components/ArchiveSection';
+import { ExcelImportModal } from './components/ExcelImportModal';
+import {
+  applyExcelImportToState,
+  ExcelImportMergeMode,
+  ExcelImportPreview,
+} from './utils/excelMinutes';
 import {
   AnimatedAlertBell,
   AnimatedStatusCheck,
@@ -148,6 +154,7 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<WorkspaceSection>('invitation');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
+  const [excelImportOpen, setExcelImportOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [alertAcknowledged, setAlertAcknowledged] = useState(false);
 
@@ -1282,6 +1289,93 @@ export default function App() {
     );
   };
 
+  const handleConfirmExcelImport = (
+    preview: ExcelImportPreview,
+    options: {
+      forceActiveCommittee: boolean;
+      mergeMode: ExcelImportMergeMode;
+    },
+  ) => {
+    if (!activeCommittee) return;
+
+    const result = applyExcelImportToState({
+      preview,
+      existingCommittees: data.committees,
+      existingMinutes: data.minutes,
+      activeCommitteeId: activeCommittee.id,
+      forceActiveCommittee: options.forceActiveCommittee,
+      mergeMode: options.mergeMode,
+    });
+
+    result.affectedCommittees.forEach((c) => loadedCommitteesRef.current.add(c.id));
+
+    setData({
+      committees: result.nextCommittees,
+      minutes: result.nextMinutes,
+    });
+
+    setSummariesByCommittee((prev) => {
+      const next = { ...prev };
+      for (const min of result.affectedMinutes) {
+        const summary = minuteToSummary(min);
+        const list = next[min.committeeId] ?? [];
+        const exists = list.some(
+          (s) => s.id === summary.id || s.monthKey === summary.monthKey,
+        );
+        const updatedList = exists
+          ? list.map((s) =>
+              s.id === summary.id || s.monthKey === summary.monthKey ? summary : s,
+            )
+          : [summary, ...list];
+        next[min.committeeId] = updatedList.sort((a, b) =>
+          b.monthKey.localeCompare(a.monthKey),
+        );
+      }
+      return next;
+    });
+
+    if (result.createdMinutesCount > 0) {
+      setTursoTotalMinutesCount((c) =>
+        c !== null ? c + result.createdMinutesCount : null,
+      );
+    }
+
+    setSelectedCommitteeId(result.focusCommitteeId);
+    setSelectedMonthKey(result.focusMonthKey);
+    setActiveSection('invitation');
+
+    if (storageModeRef.current === 'turso') {
+      void (async () => {
+        try {
+          for (const comm of result.affectedCommittees) {
+            await saveCommitteeToTurso(comm);
+          }
+          for (const min of result.affectedMinutes) {
+            await saveMinuteToTurso(min);
+          }
+        } catch {
+          showToast('تم الاستيراد محلياً وتعذر حفظ بعض الصفوف في قاعدة البيانات');
+        }
+      })();
+    }
+
+    const parts: string[] = [];
+    if (result.createdMinutesCount > 0) {
+      parts.push(`إضافة ${result.createdMinutesCount} محضر`);
+    }
+    if (result.updatedMinutesCount > 0) {
+      parts.push(`تحديث ${result.updatedMinutesCount} محضر`);
+    }
+    if (result.createdCommitteesCount > 0) {
+      parts.push(`إنشاء ${result.createdCommitteesCount} لجنة`);
+    }
+    showToast(
+      parts.length > 0
+        ? `تم الاستيراد بنجاح: ${parts.join(' و')}`
+        : 'تم استيراد بيانات Excel وتوزيعها بنجاح',
+    );
+  };
+
   if (!activeCommittee || !activeMinute) {
     return null;
   }
@@ -1395,6 +1489,7 @@ export default function App() {
         onDeleteCommittee={(id) => void handleDeleteCommittee(id)}
         onSelectMonth={(mk) => void handleSelectMonth(mk)}
         onDeleteMonth={(id) => void handleDeleteMonth(id)}
+        onOpenExcelImport={() => setExcelImportOpen(true)}
         onExportBackup={() => void handleExportBackup()}
         onImportBackup={handleImportBackup}
       />
@@ -1567,6 +1662,7 @@ export default function App() {
               onClassifyCandidate={handleClassifyCandidate}
               onQuickAddCurrentTopic={handleQuickAddCurrentTopic}
               onSelectMonth={handleSelectMonth}
+              onNotify={showToast}
             />
           )}
 
@@ -1686,6 +1782,16 @@ export default function App() {
           })}
         </div>
       </nav>
+
+      <ExcelImportModal
+        open={excelImportOpen}
+        committees={data.committees}
+        minutes={data.minutes}
+        activeCommittee={activeCommittee}
+        onClose={() => setExcelImportOpen(false)}
+        onConfirmImport={handleConfirmExcelImport}
+        onNotify={showToast}
+      />
 
       {toastMessage && (
         <div
