@@ -4,6 +4,7 @@ import {
   MeetingWeekOrdinal,
   MonthlyMinute,
   PreviousMonthCandidate,
+  TopicItem,
 } from '../types/minutes';
 
 export const ARABIC_MONTHS: { value: string; label: string }[] = [
@@ -250,9 +251,155 @@ export function findPreviousMinute(
 }
 
 /**
+ * Normalizes an Arabic/Latin topic title into a canonical key for duplicate detection.
+ * Handles Alef variants, Ta Marbuta, Alef Maksura, diacritics, punctuation, and whitespace.
+ */
+export function normalizeTopicTitleKey(raw: string | null | undefined): string {
+  if (!raw) return '';
+  return raw
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function scoreTopicRichness(item: TopicItem): number {
+  let score = 0;
+  if (item.recommendations && item.recommendations.trim() && item.recommendations.trim() !== '—') {
+    score += 2 + Math.min(item.recommendations.trim().length, 120) / 120;
+  }
+  if (item.executionOwner && item.executionOwner.trim() && item.executionOwner.trim() !== '—') {
+    score += 1;
+  }
+  if (item.followupOwner && item.followupOwner.trim() && item.followupOwner.trim() !== '—') {
+    score += 1;
+  }
+  if (item.obstacles && item.obstacles.trim()) {
+    score += 0.5;
+  }
+  return score;
+}
+
+/**
+ * Deduplicates a list of topics by normalized Arabic title (keeping the first occurrence's position,
+ * and preferring the entry with richer details if one is noticeably more complete).
+ */
+export function deduplicateTopicList(items: TopicItem[]): {
+  unique: TopicItem[];
+  removedCount: number;
+} {
+  const indexByKey = new Map<string, number>();
+  const unique: TopicItem[] = [];
+  let removedCount = 0;
+
+  for (const item of items) {
+    const key = normalizeTopicTitleKey(item.topic);
+    if (!key) {
+      unique.push(item);
+      continue;
+    }
+
+    const existingIdx = indexByKey.get(key);
+    if (existingIdx === undefined) {
+      indexByKey.set(key, unique.length);
+      unique.push(item);
+    } else {
+      removedCount += 1;
+      const existing = unique[existingIdx];
+      if (scoreTopicRichness(item) > scoreTopicRichness(existing)) {
+        unique[existingIdx] = item;
+      }
+    }
+  }
+
+  return { unique, removedCount };
+}
+
+/**
+ * Finds IDs of duplicate topic items within a minute:
+ * - Duplicate titles within accomplishedTopics, notAccomplishedTopics, or currentTopics
+ * - Topics appearing in both accomplishedTopics and notAccomplishedTopics
+ */
+export function findMinuteDuplicateTopicIds(lists: {
+  accomplishedTopics: TopicItem[];
+  notAccomplishedTopics: TopicItem[];
+  currentTopics: TopicItem[];
+}): Set<string> {
+  const duplicateIds = new Set<string>();
+
+  const scanList = (items: TopicItem[], externalKeys?: Set<string>) => {
+    const seen = new Set<string>();
+    for (const item of items) {
+      const key = normalizeTopicTitleKey(item.topic);
+      if (!key) continue;
+      if (seen.has(key) || (externalKeys && externalKeys.has(key))) {
+        duplicateIds.add(item.id);
+      } else {
+        seen.add(key);
+      }
+    }
+    return seen;
+  };
+
+  const accomplishedKeys = scanList(lists.accomplishedTopics);
+  scanList(lists.notAccomplishedTopics, accomplishedKeys);
+  scanList(lists.currentTopics);
+
+  return duplicateIds;
+}
+
+/**
+ * Removes duplicate topics from a minute across its sections and prevents
+ * the same topic from appearing in both accomplished and not-accomplished lists.
+ */
+export function deduplicateMinuteTopics(minute: MonthlyMinute): {
+  minute: MonthlyMinute;
+  removedCount: number;
+} {
+  const acc = deduplicateTopicList(minute.accomplishedTopics);
+  const accKeys = new Set(
+    acc.unique.map((t) => normalizeTopicTitleKey(t.topic)).filter(Boolean),
+  );
+
+  const notAccDedup = deduplicateTopicList(minute.notAccomplishedTopics);
+  const notAccUnique: TopicItem[] = [];
+  let crossRemoved = 0;
+  for (const item of notAccDedup.unique) {
+    const key = normalizeTopicTitleKey(item.topic);
+    if (key && accKeys.has(key)) {
+      crossRemoved += 1;
+    } else {
+      notAccUnique.push(item);
+    }
+  }
+
+  const cur = deduplicateTopicList(minute.currentTopics);
+  const removedCount = acc.removedCount + notAccDedup.removedCount + crossRemoved + cur.removedCount;
+
+  if (removedCount === 0) {
+    return { minute, removedCount: 0 };
+  }
+
+  return {
+    minute: {
+      ...minute,
+      accomplishedTopics: acc.unique,
+      notAccomplishedTopics: notAccUnique,
+      currentTopics: cur.unique,
+    },
+    removedCount,
+  };
+}
+
+/**
  * Builds the list of reviewable previous-month topics for the current month.
  * Includes both previous month's "currentTopics" and its "notAccomplishedTopics"
- * (because unresolved items remain actionable until accomplished).
+ * (because unresolved items remain actionable until accomplished), deduplicated
+ * by normalized title so the same topic is never carried over twice.
  */
 export function buildPreviousMonthCandidates(
   currentMinute: MonthlyMinute,
@@ -260,7 +407,10 @@ export function buildPreviousMonthCandidates(
 ): PreviousMonthCandidate[] {
   if (!previousMinute) return [];
 
-  const sources: { topic: PreviousMonthCandidate['sourceTopic']; origin: 'current' | 'not_accomplished' }[] = [
+  const rawSources: {
+    topic: PreviousMonthCandidate['sourceTopic'];
+    origin: 'current' | 'not_accomplished';
+  }[] = [
     ...previousMinute.currentTopics.map((topic) => ({ topic, origin: 'current' as const })),
     ...previousMinute.notAccomplishedTopics.map((topic) => ({
       topic,
@@ -268,9 +418,28 @@ export function buildPreviousMonthCandidates(
     })),
   ];
 
+  // Deduplicate previous-month sources by normalized title & ID so the same topic
+  // cannot appear twice when it exists in both current and not-accomplished lists.
+  const seenKeys = new Set<string>();
+  const seenIds = new Set<string>();
+  const sources: typeof rawSources = [];
+  for (const entry of rawSources) {
+    const titleKey = normalizeTopicTitleKey(entry.topic.topic);
+    if (seenIds.has(entry.topic.id) || (titleKey && seenKeys.has(titleKey))) {
+      continue;
+    }
+    seenIds.add(entry.topic.id);
+    if (titleKey) seenKeys.add(titleKey);
+    sources.push(entry);
+  }
+
   return sources.map(({ topic, origin }) => {
+    const titleKey = normalizeTopicTitleKey(topic.topic);
+
     const inAccomplished = currentMinute.accomplishedTopics.find(
-      (t) => t.sourceTopicId === topic.id,
+      (t) =>
+        t.sourceTopicId === topic.id ||
+        (titleKey.length > 0 && normalizeTopicTitleKey(t.topic) === titleKey),
     );
     if (inAccomplished) {
       return {
@@ -283,7 +452,9 @@ export function buildPreviousMonthCandidates(
     }
 
     const inNotAccomplished = currentMinute.notAccomplishedTopics.find(
-      (t) => t.sourceTopicId === topic.id,
+      (t) =>
+        t.sourceTopicId === topic.id ||
+        (titleKey.length > 0 && normalizeTopicTitleKey(t.topic) === titleKey),
     );
     if (inNotAccomplished) {
       return {

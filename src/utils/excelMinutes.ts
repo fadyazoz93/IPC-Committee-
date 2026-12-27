@@ -12,6 +12,7 @@ import {
 import {
   ARABIC_MONTHS,
   createEmptyMinute,
+  deduplicateTopicList,
   generateId,
 } from './months';
 import { buildDefaultCommitteeSettings } from './storage';
@@ -780,6 +781,7 @@ export async function parseMinutesExcelFile(
   }
 
   // Attach committee-wide members (rows where Month was left blank) to drafts that have no month-specific members
+  // and deduplicate topics within each draft so duplicate Excel rows never create duplicate minute items.
   for (const draft of draftsMap.values()) {
     const commKey = draft.matchedCommitteeId
       ? `id:${draft.matchedCommitteeId}`
@@ -788,6 +790,9 @@ export async function parseMinutesExcelFile(
     if (sharedMembers && sharedMembers.length > 0 && draft.members.length === 0) {
       draft.members = sharedMembers.map((m) => ({ ...m, id: generateId('mem') }));
     }
+    draft.accomplishedTopics = deduplicateTopicList(draft.accomplishedTopics).unique;
+    draft.notAccomplishedTopics = deduplicateTopicList(draft.notAccomplishedTopics).unique;
+    draft.currentTopics = deduplicateTopicList(draft.currentTopics).unique;
   }
 
   const entries = Array.from(draftsMap.values()).sort((a, b) =>

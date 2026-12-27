@@ -13,7 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { TopicCategory, TopicItem } from '../types/minutes';
-import { generateId } from '../utils/months';
+import { findMinuteDuplicateTopicIds, generateId } from '../utils/months';
 import { StatusBadge } from './MedicalIcons';
 import {
   MultiOwnerField,
@@ -28,6 +28,7 @@ interface TopicsSectionProps {
   currentTopics: TopicItem[];
   monthlyRecommendations: string[];
   memberNames: string[];
+  otherMonthsDuplicateCount?: number;
   onAddTopic: (category: TopicCategory, item: TopicItem) => void;
   onUpdateTopic: (category: TopicCategory, item: TopicItem) => void;
   onDeleteTopic: (category: TopicCategory, topicId: string) => void;
@@ -35,6 +36,8 @@ interface TopicsSectionProps {
     fromCategory: 'accomplished' | 'not_accomplished',
     topicId: string,
   ) => void;
+  onDeduplicateTopics?: () => void;
+  onDeduplicateAllCommitteeMonths?: () => void;
   onChangeMonthlyRecommendations: (items: string[]) => void;
   onExtractRecommendations: () => void;
 }
@@ -113,10 +116,13 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
   currentTopics,
   monthlyRecommendations,
   memberNames,
+  otherMonthsDuplicateCount = 0,
   onAddTopic,
   onUpdateTopic,
   onDeleteTopic,
   onMoveBetweenPreviousStatus,
+  onDeduplicateTopics,
+  onDeduplicateAllCommitteeMonths,
   onChangeMonthlyRecommendations,
   onExtractRecommendations,
 }) => {
@@ -125,6 +131,16 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
   const [activeFilter, setActiveFilter] = useState<'all' | TopicCategory>('all');
   const [modalState, setModalState] = useState<TopicFormState | null>(null);
   const [newRecText, setNewRecText] = useState('');
+
+  const duplicateTopicIds = useMemo(
+    () =>
+      findMinuteDuplicateTopicIds({
+        accomplishedTopics,
+        notAccomplishedTopics,
+        currentTopics,
+      }),
+    [accomplishedTopics, notAccomplishedTopics, currentTopics],
+  );
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -322,6 +338,55 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
         </div>
       </div>
 
+      {/* Automatic Duplicate Detection & One-Click Cleanup Banner */}
+      {(duplicateTopicIds.size > 0 || otherMonthsDuplicateCount > 0) && (
+        <div
+          role="status"
+          className="rounded-2xl border border-[#F59E0B]/40 bg-[#FFFBEB] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertCircle
+              className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div className="text-xs leading-5 text-[#92400E]">
+              <p className="font-bold text-[#78350F]">
+                {duplicateTopicIds.size > 0
+                  ? `تم رصد ${duplicateTopicIds.size} موضوع مكرر في هذا المحضر`
+                  : `تم رصد ${otherMonthsDuplicateCount} موضوع مكرر في أشهر أخرى من اللجنة`}
+              </p>
+              <p className="mt-0.5 text-[#92400E]/90">
+                يمكنك إزالة النسخ المكررة بضغطة واحدة مع الإبقاء تلقائياً على النسخة الأكثر اكتمالاً.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {duplicateTopicIds.size > 0 && onDeduplicateTopics && (
+              <button
+                type="button"
+                onClick={onDeduplicateTopics}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#D97706] hover:bg-[#B45309] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>حذف المكررات من هذا المحضر ({duplicateTopicIds.size})</span>
+              </button>
+            )}
+            {otherMonthsDuplicateCount > 0 && onDeduplicateAllCommitteeMonths && (
+              <button
+                type="button"
+                onClick={onDeduplicateAllCommitteeMonths}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#92400E] bg-white border border-[#F59E0B]/50 hover:bg-[#FEF3C7] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  تنظيف كل الأشهر ({duplicateTopicIds.size + otherMonthsDuplicateCount})
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 3 Structured 6-Column Tables matching the official template */}
       <div className="space-y-4 sm:space-y-5">
         {sectionsToRender.map(({ category, items, totalCount }) => {
@@ -382,8 +447,13 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
                 <>
                   {/* Mobile & Tablet Card View (No cramped horizontal scrolling) */}
                   <div className="lg:hidden divide-y divide-[#E2E8F0]">
-                    {items.map((item, idx) => (
-                      <div key={item.id} className="p-4 space-y-3">
+                    {items.map((item, idx) => {
+                      const isDuplicate = duplicateTopicIds.has(item.id);
+                      return (
+                      <div
+                        key={item.id}
+                        className={`p-4 space-y-3 ${isDuplicate ? 'bg-[#FFFBEB]/60' : ''}`}
+                      >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-start gap-1.5 text-sm font-bold text-slate-900 leading-6">
@@ -392,10 +462,19 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
                               </span>
                               <span>{item.topic}</span>
                             </div>
-                            {item.sourceTopicId && (
-                              <p className="mt-0.5 pr-4 text-[11px] text-slate-500">
-                                مُرحّل من محضر الشهر السابق
-                              </p>
+                            {(item.sourceTopicId || isDuplicate) && (
+                              <div className="mt-0.5 pr-4 flex flex-wrap items-center gap-2">
+                                {item.sourceTopicId && (
+                                  <p className="text-[11px] text-slate-500">
+                                    مُرحّل من محضر الشهر السابق
+                                  </p>
+                                )}
+                                {isDuplicate && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/40 text-[10px] font-bold">
+                                    موضوع مكرر
+                                  </span>
+                                )}
+                              </div>
                             )}
                           </div>
 
@@ -468,7 +547,8 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
                           </div>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {/* Desktop Full 6-Column Table */}
@@ -498,10 +578,16 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E2E8F0] text-sm align-top">
-                        {items.map((item, idx) => (
+                        {items.map((item, idx) => {
+                          const isDuplicate = duplicateTopicIds.has(item.id);
+                          return (
                           <tr
                             key={item.id}
-                            className="hover:bg-[#F8FAFC] transition-colors"
+                            className={`transition-colors ${
+                              isDuplicate
+                                ? 'bg-[#FFFBEB]/70 hover:bg-[#FEF3C7]/60'
+                                : 'hover:bg-[#F8FAFC]'
+                            }`}
                           >
                             <td className="py-3 px-3.5 font-semibold text-slate-900 leading-6 border-l border-[#E2E8F0]">
                               <div className="flex items-start gap-1.5">
@@ -510,10 +596,19 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
                                 </span>
                                 <span>{item.topic}</span>
                               </div>
-                              {item.sourceTopicId && (
-                                <p className="mt-1 mr-4 text-[11px] font-medium text-slate-500">
-                                  مُرحّل من محضر الشهر السابق
-                                </p>
+                              {(item.sourceTopicId || isDuplicate) && (
+                                <div className="mt-1 mr-4 flex flex-wrap items-center gap-2">
+                                  {item.sourceTopicId && (
+                                    <p className="text-[11px] font-medium text-slate-500">
+                                      مُرحّل من محضر الشهر السابق
+                                    </p>
+                                  )}
+                                  {isDuplicate && (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/40 text-[10px] font-bold">
+                                      موضوع مكرر
+                                    </span>
+                                  )}
+                                </div>
                               )}
                             </td>
                             <td className="py-3 px-3.5 text-slate-700 leading-6 border-l border-[#E2E8F0]">
@@ -569,7 +664,8 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
                               </div>
                             </td>
                           </tr>
-                        ))}
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

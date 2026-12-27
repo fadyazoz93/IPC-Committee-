@@ -28,6 +28,8 @@ import {
   buildPreviousMonthCandidates,
   calculateScheduledMeetingDate,
   createEmptyMinute,
+  deduplicateMinuteTopics,
+  findMinuteDuplicateTopicIds,
   findPreviousMinute,
   formatArabicDate,
   formatMeetingNumberArabic,
@@ -36,6 +38,7 @@ import {
   getArabicWeekday,
   getNextMonthKey,
   getPreviousMonthKey,
+  normalizeTopicTitleKey,
 } from './utils/months';
 import {
   buildDefaultCommitteeSettings,
@@ -928,13 +931,16 @@ export default function App() {
     overrides?: { recommendations?: string; obstacles?: string },
   ) => {
     const src = candidate.sourceTopic;
+    const srcTitleKey = normalizeTopicTitleKey(src.topic);
 
     updateActiveMinute((minute) => {
-      const cleanedAccomplished = minute.accomplishedTopics.filter(
-        (t) => t.sourceTopicId !== src.id,
-      );
+      const matchesSource = (t: TopicItem) =>
+        t.sourceTopicId === src.id ||
+        (srcTitleKey.length > 0 && normalizeTopicTitleKey(t.topic) === srcTitleKey);
+
+      const cleanedAccomplished = minute.accomplishedTopics.filter((t) => !matchesSource(t));
       const cleanedNotAccomplished = minute.notAccomplishedTopics.filter(
-        (t) => t.sourceTopicId !== src.id,
+        (t) => !matchesSource(t),
       );
       const cleanedSkipped = minute.skippedPreviousTopicIds.filter((id) => id !== src.id);
 
@@ -1089,7 +1095,18 @@ export default function App() {
   };
 
   const handleAddTopic = (category: TopicCategory, item: TopicItem) => {
+    if (!activeMinute) return;
     const key = getListKey(category);
+    const incomingKey = normalizeTopicTitleKey(item.topic);
+    const alreadyExists =
+      incomingKey.length > 0 &&
+      activeMinute[key].some((t) => normalizeTopicTitleKey(t.topic) === incomingKey);
+
+    if (alreadyExists) {
+      showToast('هذا الموضوع موجود بالفعل في هذا القسم — يمكنك تعديله مباشرة');
+      return;
+    }
+
     updateActiveMinute((m) => ({
       ...m,
       [key]: [...m[key], item],
@@ -1158,24 +1175,93 @@ export default function App() {
       if (fromCategory === 'accomplished') {
         const item = m.accomplishedTopics.find((t) => t.id === topicId);
         if (!item) return m;
+        const itemKey = normalizeTopicTitleKey(item.topic);
         return {
           ...m,
           accomplishedTopics: m.accomplishedTopics.filter((t) => t.id !== topicId),
-          notAccomplishedTopics: [...m.notAccomplishedTopics, item],
+          notAccomplishedTopics: [
+            ...m.notAccomplishedTopics.filter(
+              (t) => !itemKey || normalizeTopicTitleKey(t.topic) !== itemKey,
+            ),
+            item,
+          ],
         };
       }
       const item = m.notAccomplishedTopics.find((t) => t.id === topicId);
       if (!item) return m;
+      const itemKey = normalizeTopicTitleKey(item.topic);
       return {
         ...m,
         notAccomplishedTopics: m.notAccomplishedTopics.filter((t) => t.id !== topicId),
-        accomplishedTopics: [...m.accomplishedTopics, item],
+        accomplishedTopics: [
+          ...m.accomplishedTopics.filter(
+            (t) => !itemKey || normalizeTopicTitleKey(t.topic) !== itemKey,
+          ),
+          item,
+        ],
       };
     });
     showToast(
       fromCategory === 'accomplished'
         ? 'تم نقل البند إلى «ما لم يتم إنجازه»'
         : 'تم نقل البند إلى «ما تم إنجازه»',
+    );
+  };
+
+  const handleDeduplicateActiveMinute = () => {
+    if (!activeMinute) return;
+    const { minute: cleaned, removedCount } = deduplicateMinuteTopics(activeMinute);
+    if (removedCount === 0) {
+      showToast('لا توجد موضوعات مكررة في هذا المحضر');
+      return;
+    }
+    const updated: MonthlyMinute = {
+      ...cleaned,
+      updatedAt: new Date().toISOString(),
+    };
+    setData((prev) => ({
+      ...prev,
+      minutes: prev.minutes.map((m) => (m.id === updated.id ? updated : m)),
+    }));
+    upsertLocalSummary(updated);
+    scheduleMinuteSync(updated, true);
+    showToast(
+      removedCount === 1
+        ? 'تم حذف موضوع مكرر واحد من هذا المحضر وحفظ التغيير'
+        : `تم حذف ${removedCount} موضوعات مكررة من هذا المحضر وحفظ التغيير`,
+    );
+  };
+
+  const handleDeduplicateCommitteeMinutes = () => {
+    if (!activeCommittee) return;
+    let totalRemoved = 0;
+    let affectedMonths = 0;
+    const updatedMinutes: MonthlyMinute[] = [];
+    const nowIso = new Date().toISOString();
+
+    const nextMinutes = data.minutes.map((m) => {
+      if (m.committeeId !== activeCommittee.id) return m;
+      const { minute: cleaned, removedCount } = deduplicateMinuteTopics(m);
+      if (removedCount === 0) return m;
+      totalRemoved += removedCount;
+      affectedMonths += 1;
+      const updated: MonthlyMinute = { ...cleaned, updatedAt: nowIso };
+      updatedMinutes.push(updated);
+      return updated;
+    });
+
+    if (totalRemoved === 0) {
+      showToast('لا توجد موضوعات مكررة في محاضر هذه اللجنة');
+      return;
+    }
+
+    setData((prev) => ({ ...prev, minutes: nextMinutes }));
+    updatedMinutes.forEach((m) => {
+      upsertLocalSummary(m);
+      scheduleMinuteSync(m, true);
+    });
+    showToast(
+      `تم حذف ${totalRemoved} موضوع مكرر من ${affectedMonths} محضر للجنة وحفظ التغييرات`,
     );
   };
 
@@ -1323,20 +1409,32 @@ export default function App() {
   ) => {
     if (!activeMinute || topics.length === 0) return;
     const targetKey = getListKey(targetCategory);
-    const cloned: TopicItem[] = topics.map((t) => ({
-      id: generateId('top'),
-      topic: t.topic,
-      recommendations: t.recommendations,
-      executionOwner: t.executionOwner,
-      followupOwner: t.followupOwner,
-      timeframe: t.timeframe || 'مستمر',
-      obstacles: t.obstacles,
-    }));
+    const existingKeys = new Set(
+      activeMinute[targetKey]
+        .map((t) => normalizeTopicTitleKey(t.topic))
+        .filter(Boolean),
+    );
 
-    updateActiveMinute((m) => ({
-      ...m,
-      [targetKey]: [...m[targetKey], ...cloned],
-    }));
+    const cloned: TopicItem[] = [];
+    let skippedDuplicates = 0;
+
+    for (const t of topics) {
+      const titleKey = normalizeTopicTitleKey(t.topic);
+      if (titleKey && existingKeys.has(titleKey)) {
+        skippedDuplicates += 1;
+        continue;
+      }
+      if (titleKey) existingKeys.add(titleKey);
+      cloned.push({
+        id: generateId('top'),
+        topic: t.topic,
+        recommendations: t.recommendations,
+        executionOwner: t.executionOwner,
+        followupOwner: t.followupOwner,
+        timeframe: t.timeframe || 'مستمر',
+        obstacles: t.obstacles,
+      });
+    }
 
     const targetLabel =
       targetCategory === 'accomplished'
@@ -1345,10 +1443,23 @@ export default function App() {
           ? 'ما لم يتم إنجازه'
           : 'موضوعات الاجتماع';
 
+    if (cloned.length === 0) {
+      showToast(`الموضوعات المختارة موجودة بالفعل في «${targetLabel}»`);
+      return;
+    }
+
+    updateActiveMinute((m) => ({
+      ...m,
+      [targetKey]: [...m[targetKey], ...cloned],
+    }));
+
+    const skipSuffix =
+      skippedDuplicates > 0 ? ` (وتخطي ${skippedDuplicates} مكرر)` : '';
+
     showToast(
-      topics.length === 1
-        ? `تم إدراج الموضوع في «${targetLabel}» بمحضر ${formatMonthKeyArabic(activeMinute.monthKey)}`
-        : `تم إدراج ${topics.length} موضوعات في «${targetLabel}» بمحضر ${formatMonthKeyArabic(activeMinute.monthKey)}`,
+      cloned.length === 1
+        ? `تم إدراج الموضوع في «${targetLabel}» بمحضر ${formatMonthKeyArabic(activeMinute.monthKey)}${skipSuffix}`
+        : `تم إدراج ${cloned.length} موضوعات في «${targetLabel}» بمحضر ${formatMonthKeyArabic(activeMinute.monthKey)}${skipSuffix}`,
     );
   };
 
@@ -1753,10 +1864,21 @@ export default function App() {
               currentTopics={activeMinute.currentTopics}
               monthlyRecommendations={activeMinute.monthlyRecommendations ?? []}
               memberNames={memberNames}
+              otherMonthsDuplicateCount={data.minutes
+                .filter(
+                  (m) =>
+                    m.committeeId === activeCommittee.id && m.id !== activeMinute.id,
+                )
+                .reduce(
+                  (sum, m) => sum + findMinuteDuplicateTopicIds(m).size,
+                  0,
+                )}
               onAddTopic={handleAddTopic}
               onUpdateTopic={handleUpdateTopic}
               onDeleteTopic={handleDeleteTopic}
               onMoveBetweenPreviousStatus={handleMoveBetweenPreviousStatus}
+              onDeduplicateTopics={handleDeduplicateActiveMinute}
+              onDeduplicateAllCommitteeMonths={handleDeduplicateCommitteeMinutes}
               onChangeMonthlyRecommendations={handleChangeMonthlyRecommendations}
               onExtractRecommendations={handleExtractRecommendations}
             />
