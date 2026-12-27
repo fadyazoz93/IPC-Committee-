@@ -36,6 +36,12 @@ import {
 } from '../utils/months';
 import { exportSelectedTopicsCsv } from '../utils/storage';
 import { AnimatedStatusCheck, SemanticTone, StatusBadge } from './MedicalIcons';
+import {
+  MultiOwnerField,
+  OwnerListDisplay,
+  joinOwnersList,
+  parseOwnersList,
+} from './MultiOwnerField';
 
 interface ArchiveSectionProps {
   committees: Committee[];
@@ -153,6 +159,14 @@ export const ArchiveSection: React.FC<ArchiveSectionProps> = ({
     committees.forEach((c) => map.set(c.id, c));
     return map;
   }, [committees]);
+
+  const archiveEditMemberNames = useMemo(() => {
+    const targetMinute = editingTopicContext
+      ? minutes.find((m) => m.id === editingTopicContext.minuteId)
+      : undefined;
+    const fromMinute = (targetMinute?.members ?? []).map((m) => m.name);
+    return Array.from(new Set([...fromMinute, ...memberNames].filter(Boolean)));
+  }, [editingTopicContext, minutes, memberNames]);
 
   const minutesCountByCommittee = useMemo(() => {
     const counts = new Map<string, number>();
@@ -371,8 +385,10 @@ export const ArchiveSection: React.FC<ArchiveSectionProps> = ({
         ...editingTopicContext.item,
         topic: editingTopicContext.item.topic.trim(),
         recommendations: editingTopicContext.item.recommendations.trim() || '—',
-        executionOwner: editingTopicContext.item.executionOwner.trim() || '—',
-        followupOwner: editingTopicContext.item.followupOwner.trim() || '—',
+        executionOwner:
+          joinOwnersList(parseOwnersList(editingTopicContext.item.executionOwner)) || '—',
+        followupOwner:
+          joinOwnersList(parseOwnersList(editingTopicContext.item.followupOwner)) || '—',
         timeframe: editingTopicContext.item.timeframe?.trim() || 'مستمر',
         obstacles: editingTopicContext.item.obstacles.trim(),
       },
@@ -1283,17 +1299,23 @@ export const ArchiveSection: React.FC<ArchiveSectionProps> = ({
                             <span className="block text-[11px] text-slate-400">
                               المسؤول عن التنفيذ
                             </span>
-                            <span className="font-semibold text-slate-800">
-                              {entry.item.executionOwner || '—'}
-                            </span>
+                            <div className="mt-0.5 font-semibold text-slate-800">
+                              <OwnerListDisplay
+                                value={entry.item.executionOwner}
+                                variant="tags"
+                              />
+                            </div>
                           </div>
                           <div>
                             <span className="block text-[11px] text-slate-400">
                               مسؤول متابعة التنفيذ
                             </span>
-                            <span className="font-semibold text-slate-800">
-                              {entry.item.followupOwner || '—'}
-                            </span>
+                            <div className="mt-0.5 font-semibold text-slate-800">
+                              <OwnerListDisplay
+                                value={entry.item.followupOwner}
+                                variant="tags"
+                              />
+                            </div>
                           </div>
                           <div>
                             <span className="block text-[11px] text-slate-400">
@@ -1461,71 +1483,60 @@ export const ArchiveSection: React.FC<ArchiveSectionProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    المسؤول عن التنفيذ
-                  </label>
-                  <input
-                    type="text"
-                    list="archive-member-names"
-                    value={editingTopicContext.item.executionOwner}
-                    onChange={(e) =>
-                      setEditingTopicContext({
-                        ...editingTopicContext,
-                        item: {
-                          ...editingTopicContext.item,
-                          executionOwner: e.target.value,
-                        },
-                      })
-                    }
-                    className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-[#0D9488]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    مسؤول متابعة التنفيذ
-                  </label>
-                  <input
-                    type="text"
-                    list="archive-member-names"
-                    value={editingTopicContext.item.followupOwner}
-                    onChange={(e) =>
-                      setEditingTopicContext({
-                        ...editingTopicContext,
-                        item: {
-                          ...editingTopicContext.item,
-                          followupOwner: e.target.value,
-                        },
-                      })
-                    }
-                    className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-[#0D9488]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    الإطار الزمني
-                  </label>
-                  <input
-                    type="text"
-                    value={editingTopicContext.item.timeframe ?? ''}
-                    onChange={(e) =>
-                      setEditingTopicContext({
-                        ...editingTopicContext,
-                        item: { ...editingTopicContext.item, timeframe: e.target.value },
-                      })
-                    }
-                    placeholder="مستمر / شهر"
-                    className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-[#0D9488]"
-                  />
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                <MultiOwnerField
+                  id="archive-modal-exec"
+                  label="المسؤول عن التنفيذ"
+                  value={editingTopicContext.item.executionOwner}
+                  memberNames={archiveEditMemberNames}
+                  placeholder="اختر عضو أو اكتب اسماً..."
+                  onChange={(nextValue) =>
+                    setEditingTopicContext((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            item: { ...prev.item, executionOwner: nextValue },
+                          }
+                        : prev,
+                    )
+                  }
+                />
+                <MultiOwnerField
+                  id="archive-modal-follow"
+                  label="مسؤول متابعة التنفيذ"
+                  value={editingTopicContext.item.followupOwner}
+                  memberNames={archiveEditMemberNames}
+                  placeholder="اختر عضو أو اكتب اسماً..."
+                  onChange={(nextValue) =>
+                    setEditingTopicContext((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            item: { ...prev.item, followupOwner: nextValue },
+                          }
+                        : prev,
+                    )
+                  }
+                />
               </div>
 
-              <datalist id="archive-member-names">
-                {memberNames.map((n) => (
-                  <option key={n} value={n} />
-                ))}
-              </datalist>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  الإطار الزمني
+                </label>
+                <input
+                  type="text"
+                  value={editingTopicContext.item.timeframe ?? ''}
+                  onChange={(e) =>
+                    setEditingTopicContext({
+                      ...editingTopicContext,
+                      item: { ...editingTopicContext.item, timeframe: e.target.value },
+                    })
+                  }
+                  placeholder="مستمر / شهر"
+                  className="w-full px-3.5 py-2 text-sm text-slate-900 bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488]"
+                />
+              </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">

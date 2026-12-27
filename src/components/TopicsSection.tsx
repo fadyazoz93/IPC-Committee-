@@ -15,6 +15,12 @@ import {
 import { TopicCategory, TopicItem } from '../types/minutes';
 import { generateId } from '../utils/months';
 import { StatusBadge } from './MedicalIcons';
+import {
+  MultiOwnerField,
+  OwnerListDisplay,
+  joinOwnersList,
+  parseOwnersList,
+} from './MultiOwnerField';
 
 interface TopicsSectionProps {
   accomplishedTopics: TopicItem[];
@@ -167,8 +173,8 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
       editingId: item.id,
       topic: item.topic,
       recommendations: item.recommendations,
-      executionOwner: item.executionOwner,
-      followupOwner: item.followupOwner,
+      executionOwner: joinOwnersList(parseOwnersList(item.executionOwner)),
+      followupOwner: joinOwnersList(parseOwnersList(item.followupOwner)),
       timeframe: item.timeframe || 'مستمر',
       obstacles: item.obstacles,
       sourceTopicId: item.sourceTopicId,
@@ -184,8 +190,8 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
       id: modalState.editingId || generateId('top'),
       topic: modalState.topic.trim(),
       recommendations: modalState.recommendations.trim() || '—',
-      executionOwner: modalState.executionOwner.trim() || '—',
-      followupOwner: modalState.followupOwner.trim() || '—',
+      executionOwner: joinOwnersList(parseOwnersList(modalState.executionOwner)) || '—',
+      followupOwner: joinOwnersList(parseOwnersList(modalState.followupOwner)) || '—',
       timeframe: modalState.timeframe.trim() || 'مستمر',
       obstacles: modalState.obstacles.trim(),
       sourceTopicId: modalState.sourceTopicId,
@@ -438,14 +444,14 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
                         <div className="grid grid-cols-2 gap-2 text-xs">
                           <div className="bg-white border border-[#E2E8F0] rounded-xl p-2.5">
                             <div className="text-[11px] text-slate-500">المسؤول عن التنفيذ</div>
-                            <div className="mt-0.5 font-semibold text-slate-900">
-                              {item.executionOwner}
+                            <div className="mt-1 font-semibold text-slate-900">
+                              <OwnerListDisplay value={item.executionOwner} variant="tags" />
                             </div>
                           </div>
                           <div className="bg-white border border-[#E2E8F0] rounded-xl p-2.5">
                             <div className="text-[11px] text-slate-500">متابعة التنفيذ</div>
-                            <div className="mt-0.5 font-semibold text-slate-900">
-                              {item.followupOwner}
+                            <div className="mt-1 font-semibold text-slate-900">
+                              <OwnerListDisplay value={item.followupOwner} variant="tags" />
                             </div>
                           </div>
                           <div className="bg-white border border-[#E2E8F0] rounded-xl p-2.5">
@@ -514,10 +520,10 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
                               {item.recommendations}
                             </td>
                             <td className="py-3 px-3 text-slate-800 text-center border-l border-[#E2E8F0]">
-                              {item.executionOwner}
+                              <OwnerListDisplay value={item.executionOwner} variant="stacked" />
                             </td>
                             <td className="py-3 px-3 text-slate-800 text-center border-l border-[#E2E8F0]">
-                              {item.followupOwner}
+                              <OwnerListDisplay value={item.followupOwner} variant="stacked" />
                             </td>
                             <td className="py-3 px-3 text-slate-800 text-center font-semibold border-l border-[#E2E8F0]">
                               {item.timeframe || 'مستمر'}
@@ -766,75 +772,55 @@ export const TopicsSection: React.FC<TopicsSectionProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                <div>
-                  <label
-                    htmlFor="modal-exec"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
-                  >
-                    المسؤول عن التنفيذ
-                  </label>
-                  <input
-                    id="modal-exec"
-                    type="text"
-                    list="member-suggestions-topics"
-                    value={modalState.executionOwner}
-                    onChange={(e) =>
-                      setModalState({ ...modalState, executionOwner: e.target.value })
-                    }
-                    placeholder="اختر أو اكتب..."
-                    className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488]"
-                  />
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                <MultiOwnerField
+                  id="modal-exec"
+                  label="المسؤول عن التنفيذ"
+                  value={modalState.executionOwner}
+                  memberNames={memberNames}
+                  placeholder="اختر عضو أو اكتب اسماً..."
+                  onChange={(nextValue) =>
+                    setModalState((prev) =>
+                      prev ? { ...prev, executionOwner: nextValue } : prev,
+                    )
+                  }
+                />
 
-                <div>
-                  <label
-                    htmlFor="modal-follow"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
-                  >
-                    مسؤول متابعة التنفيذ
-                  </label>
-                  <input
-                    id="modal-follow"
-                    type="text"
-                    list="member-suggestions-topics"
-                    value={modalState.followupOwner}
-                    onChange={(e) =>
-                      setModalState({ ...modalState, followupOwner: e.target.value })
-                    }
-                    placeholder="اختر أو اكتب..."
-                    className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488]"
-                  />
-                </div>
+                <MultiOwnerField
+                  id="modal-follow"
+                  label="مسؤول متابعة التنفيذ"
+                  value={modalState.followupOwner}
+                  memberNames={memberNames}
+                  placeholder="اختر عضو أو اكتب اسماً..."
+                  onChange={(nextValue) =>
+                    setModalState((prev) =>
+                      prev ? { ...prev, followupOwner: nextValue } : prev,
+                    )
+                  }
+                />
+              </div>
 
-                <div>
-                  <label
-                    htmlFor="modal-timeframe"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
-                  >
-                    الإطار الزمني
-                  </label>
-                  <input
-                    id="modal-timeframe"
-                    type="text"
-                    list="timeframe-presets-list"
-                    value={modalState.timeframe}
-                    onChange={(e) =>
-                      setModalState({ ...modalState, timeframe: e.target.value })
-                    }
-                    placeholder="مستمر / شهر"
-                    className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488]"
-                  />
-                  <datalist id="timeframe-presets-list">
-                    {TIMEFRAME_PRESETS.map((tf) => (
-                      <option key={tf} value={tf} />
-                    ))}
-                  </datalist>
-                </div>
-
-                <datalist id="member-suggestions-topics">
-                  {memberNames.map((n) => (
-                    <option key={n} value={n} />
+              <div>
+                <label
+                  htmlFor="modal-timeframe"
+                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                >
+                  الإطار الزمني
+                </label>
+                <input
+                  id="modal-timeframe"
+                  type="text"
+                  list="timeframe-presets-list"
+                  value={modalState.timeframe}
+                  onChange={(e) =>
+                    setModalState({ ...modalState, timeframe: e.target.value })
+                  }
+                  placeholder="مستمر / شهر"
+                  className="w-full px-3.5 py-2 text-sm text-slate-900 bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20 focus:border-[#0D9488]"
+                />
+                <datalist id="timeframe-presets-list">
+                  {TIMEFRAME_PRESETS.map((tf) => (
+                    <option key={tf} value={tf} />
                   ))}
                 </datalist>
               </div>

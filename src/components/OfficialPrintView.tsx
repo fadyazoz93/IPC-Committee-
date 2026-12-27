@@ -16,6 +16,7 @@ import {
 } from '../utils/storage';
 import { DriveImage } from '../utils/driveImage';
 import { AgendaSheetTable } from './AgendaSheetTable';
+import { OwnerListDisplay } from './MultiOwnerField';
 
 interface OfficialPrintViewProps {
   committee: Committee;
@@ -178,10 +179,10 @@ const OfficialSixColumnTable: React.FC<{
                     {item.recommendations}
                   </td>
                   <td className="border border-[#94A3B8] py-2 px-2 print:py-1.5 print:px-1.5 text-slate-800 text-center">
-                    {item.executionOwner}
+                    <OwnerListDisplay value={item.executionOwner} variant="stacked" />
                   </td>
                   <td className="border border-[#94A3B8] py-2 px-2 print:py-1.5 print:px-1.5 text-slate-800 text-center">
-                    {item.followupOwner}
+                    <OwnerListDisplay value={item.followupOwner} variant="stacked" />
                   </td>
                   <td className="border border-[#94A3B8] py-2 px-1.5 print:py-1.5 print:px-1 text-slate-900 text-center font-semibold">
                     {item.timeframe || 'مستمر'}
